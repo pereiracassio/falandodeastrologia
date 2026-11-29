@@ -41,7 +41,7 @@
   </div></div>
 </div></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="portal.js?v=201"></script>
+  <script src="portal.js?v=202"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="leitor.js?v=11"></script>
   <script src="caderno.js?v=11"></script>
@@ -377,7 +377,7 @@
               var o = {}; o[coluna] = inp.value || null;
               C.from('estudos').update(o).eq('id', est.id).then(function (r) { if (r.error) alert('Não foi possível salvar a data.'); else { est[coluna] = inp.value || null; sujo = true; } });
             });
-            inp.addEventListener('blur', function () { setTimeout(function () { if (sujo) { sujo = false; lista(); } }, 300); });
+            P.aoTerminarData(inp, function () { if (sujo) { sujo = false; lista(); } });
             var tirar = null;
             if (opcional && est[coluna]) { tirar = P.botaoApagar('Tirar a data'); tirar.addEventListener('click', function () { C.from('estudos').update(o2(coluna)).eq('id', est.id).then(function () { lista(); }); }); }
             return P.colunaData(inp, rotulo, tirar);

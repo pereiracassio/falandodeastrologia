@@ -44,7 +44,7 @@
   </div></div>
 </div></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="portal.js?v=201"></script>
+  <script src="portal.js?v=202"></script>
   <script src="conversa.js?v=12"></script>
   <script src="atividades.js?v=49"></script>
   <script src="quadro.js?v=12"></script>
@@ -435,12 +435,12 @@
               /* o passo vai para o lugar certo da ordem por data, mas NUNCA com o calendário aberto (mexer na linha dele o fecha): só quando você toca em qualquer outro lugar (ou sai do campo) */
               if (x.__moverPendente) return; x.__moverPendente = true;
               var disparar = function () {
-                dataP.removeEventListener('blur', disparar); document.removeEventListener('pointerdown', foraDoCampo, true);
+                document.removeEventListener('pointerdown', foraDoCampo, true);
                 x.__moverPendente = false;
                 depoisDoToque(function () { if (cartoes[x.trilha_id]) cartoes[x.trilha_id].acomodar(x); }); /* só esta linha anda; a tela não é refeita */
               };
               var foraDoCampo = function (ev) { if (!dataP.parentNode || !dataP.parentNode.contains(ev.target)) disparar(); };
-              dataP.addEventListener('blur', disparar); document.addEventListener('pointerdown', foraDoCampo, true);
+              document.addEventListener('pointerdown', foraDoCampo, true); /* só o toque fora: o blur do iPad acontece com o calendário ABERTO */
             });
           });
           texto.push(P.colunaData(dataP, 'Até quando (opcional)'));

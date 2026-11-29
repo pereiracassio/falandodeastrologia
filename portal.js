@@ -1154,6 +1154,14 @@ if (!window.FdaTema) window.FdaTema = { cor: function (n) { return { 'azul-egipc
     /* o nome em cima, em preto, como nos outros campos; o que acompanha ("Tirar a data") embaixo */
     return el('div', { class: 'data-coluna' }, [el('span', { class: 'data-legenda-nome', text: legenda }), input, extra ? el('div', { class: 'data-legenda' }, [extra]) : null]);
   }
+  /* O calendário do iPad tira o foco do campo de data assim que abre; qualquer tela que se refaz no "blur" fechava o calendário na hora. aoTerminarData(campo, fn) roda fn só depois de a data
+     MUDAR de verdade e o campo ficar 1,2 s sem mudar (o calendário já fechou). Blur sem mudança não faz nada. */
+  function aoTerminarData(inp, fn) {
+    var ultimo = inp.value, t = null;
+    var aplicar = function () { clearTimeout(t); if (inp.value === ultimo) return; ultimo = inp.value; fn(); };
+    inp.addEventListener('change', function () { clearTimeout(t); t = setTimeout(aplicar, 1200); });
+    inp.addEventListener('blur', function () { if (inp.value !== ultimo) { clearTimeout(t); t = setTimeout(aplicar, 1200); } });
+  }
   /* PADRÃO DE DATA EM TODO O SITE: o campo é só "dd / mm / aaaa" com um traço embaixo de cada parte, como data de caderno (vazio mostra dd / mm / aaaa apagado).
      O campo de verdade (o do navegador) fica por cima, invisível e do mesmo tamanho: o toque vai nele, então o seletor do iPhone/iPad abre normalmente e nada muda para
      quem lê/grava o valor (.value, change, input). Todo input de data da página vira assim sozinho, mesmo os criados depois. */
@@ -1693,7 +1701,7 @@ if (!window.FdaTema) window.FdaTema = { cor: function (n) { return { 'azul-egipc
     escritaLivre: escritaLivre, salvarSozinho: salvarSozinho, tokenGoogle: tokenDoDrive, escolherDoDrive: escolherDoDrive,
     cartaoAtendimento: cartaoAtendimento,
     proximoEncontro: proximoEncontro, textoEncontro: textoEncontro,
-    paletaIcones: paletaIcones, iconesNosCampos: iconesNosCampos, semIcones: semIcones,
+    aoTerminarData: aoTerminarData, paletaIcones: paletaIcones, iconesNosCampos: iconesNosCampos, semIcones: semIcones,
     modoDaily: modoDaily, guardarModoDaily: guardarModoDaily, PLANETAS_HORAS: PLANETAS_HORAS, planetaHoras: planetaHoras, planetaDoItem: planetaDoItem, definirPlanetaHoras: definirPlanetaHoras, carregarPlanetaHoras: carregarPlanetaHoras, client: client, el: el, linkSeguro: linkSeguro, ordenarPorCodigo: ordenarPorCodigo, botaoDrive: botaoDrive, cartaoPastaDrive: cartaoPastaDrive, cartaoPastaBase: cartaoPastaBase, playerGravacao: playerGravacao, linkAplicacoes: linkAplicacoes, sanfona: sanfona, estado: estado, appDaPagina: appDaPagina, avisoDoApp: avisoDoApp, navAdmin: navAdmin, destacar: destacar, sinoAdmin: sinoAdmin, aniversariosHoje: aniversariosHoje, lembretesProducao: lembretesProducao, marcarAnivVisto: marcarAnivVisto, numeroNoIcone: numeroNoIcone, comSetas: comSetas, iconeLink: iconeLink, idArquivoDrive: idArquivoDrive, cartaoConexaoDrive: cartaoConexaoDrive, dataBR: dataBR,
     traduzErro: traduzErro, mensagem: mensagem, montarLogin: montarLogin, montarNovaSenha: montarNovaSenha,
     emRecuperacao: emRecuperacao, entrarComGoogle: entrarComGoogle, nomeDoGoogle: nomeDoGoogle,

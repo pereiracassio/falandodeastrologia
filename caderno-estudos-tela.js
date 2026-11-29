@@ -318,7 +318,7 @@ window.EstudosCaderno = function (ctx) {
               var o = {}; o[coluna] = inp.value || null;
               C.from('estudos').update(o).eq('id', est.id).then(function (r) { if (r.error) alert('Não foi possível salvar a data.'); else { est[coluna] = inp.value || null; sujo = true; } });
             });
-            inp.addEventListener('blur', function () { setTimeout(function () { if (sujo) { sujo = false; lista(); } }, 300); });
+            P.aoTerminarData(inp, function () { if (sujo) { sujo = false; lista(); } });
             var tirar = null;
             if (opcional && est[coluna]) { tirar = P.botaoApagar('Tirar a data'); tirar.addEventListener('click', function () { C.from('estudos').update(o2(coluna)).eq('id', est.id).then(function () { lista(); }); }); }
             return P.colunaData(inp, rotulo, tirar);

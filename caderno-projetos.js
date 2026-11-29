@@ -308,14 +308,14 @@ window.ProjetosCaderno = function (ctx) {
           if (!dataIni.value) return;
           C.from('projetos').update({ data_inicio: dataIni.value }).eq('id', proj.id).then(function (r) { if (r.error) alert('Não foi possível salvar a data.'); else { proj.data_inicio = dataIni.value; sujoIni = true; } });
         });
-        dataIni.addEventListener('blur', function () { setTimeout(function () { if (sujoIni) { sujoIni = false; carregar(); } }, 300); });
+        P.aoTerminarData(dataIni, function () { if (sujoIni) { sujoIni = false; carregar(); } });
         var dataFim = el('input', { type: 'date', id: 'projFim', style: 'width:auto' }); dataFim.value = proj.data_fim || '';
         /* grava sozinho a cada mudança, sem redesenhar; a tela só se atualiza quando o campo perde o foco (redesenhar no meio fechava o calendário) */
         var sujo = false;
         dataFim.addEventListener('change', function () {
           C.from('projetos').update({ data_fim: dataFim.value || null }).eq('id', proj.id).then(function (r) { if (r.error) alert('Não foi possível salvar a data.'); else { proj.data_fim = dataFim.value || null; sujo = true; } });
         });
-        dataFim.addEventListener('blur', function () { setTimeout(function () { if (sujo) { sujo = false; carregar(); } }, 300); });
+        P.aoTerminarData(dataFim, function () { if (sujo) { sujo = false; carregar(); } });
         var tirarFim = null;
         if (proj.data_fim) { tirarFim = P.botaoApagar('Tirar a data'); tirarFim.addEventListener('click', function () { C.from('projetos').update({ data_fim: null }).eq('id', proj.id).then(function () { carregar(); }); }); }
         conteudo.appendChild(P.linhaDatas([P.colunaData(dataIni, 'Início'), P.colunaData(dataFim, 'Data final (opcional)', tirarFim)]));
