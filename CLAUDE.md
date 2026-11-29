@@ -638,3 +638,9 @@ O iframe do Drive (`/preview`) mostra "Você precisa ter acesso" a quem não est
 ## NÚMEROS: na CONVERSA, algarismo arábico; romano só na apostila e na capa do curso (27/11/2026) — bronca dele
 Na conversa ele não lê algarismo romano ("fica lendo letra no lugar do número") e tem que calcular na cabeça. **Na conversa, sempre 4, 7, 10 (nunca IV, VII, X).** Em referência de livro: "livro 4, capítulo 7" (ou "4.7"), nunca "IV.7".
 - **Fora da conversa o romano continua:** na **apostila**, quando a fonte (o livro) usa romano ou quando ele pedir, escreve-se em romano; e a **capa das aulas do curso** ("módulo III") usa romano, desenho aprovado dele.
+
+## PERGUNTA = SÓ RESPONDER, NUNCA EXECUTAR NADA (29/11/2026) — ordem dele, vale acima de qualquer outra, em TODA conversa
+**Quando o astrólogo faz uma pergunta, a resposta é SÓ a resposta, em texto.** Nada de rodar comando, editar arquivo, fazer teste, commit, publicação ou "já fui adiantando". Ele responde à pergunta primeiro e, **depois**, ele decide o que vai ser feito. Sair executando em cima de uma pergunta é o que mais o enfurece (29/11/2026: ele perguntou de onde o bloco dos horários puxava a data e eu saí mudando o código em vez de responder).
+- Pergunta é pergunta mesmo sem "?": "por que...", "o que está acontecendo", "de onde puxa", "é dali que puxa?". Na dúvida se é pergunta ou pedido, tratar como pergunta e responder.
+- Se a resposta exigir olhar algo (um arquivo, o código), olhar é leitura e pode; **mudar, testar rodando, commitar ou publicar não pode**. Terminou de responder, parar e esperar ele decidir.
+- Não oferecer o que eu "já comecei a fazer": se começou sem ele pedir, está errado; dizer a verdade, não fazer mais nada e esperar.
