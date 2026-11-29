@@ -514,15 +514,16 @@
         return b;
       });
       if (!comDatas) return el('div', { class: 'prod-seg' }, botoes); /* as datas só aparecem dentro do corte; nas listas e no To do, não */
-      return P.barraComDatas(botoes, ETAPAS_CORTE.map(function (x) { return x[0]; }), c.datas_etapas, function (o) {
+      var barraC = P.barraComDatas(botoes, ETAPAS_CORTE.map(function (x) { return x[0]; }), c.datas_etapas, function (o) {
         var campos = { datas_etapas: o };
         if (o.shorts && o.shorts !== (c.datas_etapas || {}).shorts) campos.data = o.shorts; /* programar a data do YouTube Shorts leva o campo Data junto (To do, Agenda, horários); marcar como feito só carimba a etapa e não passa por aqui */
         gravar('prod_cortes', cortes, c, campos);
         if (campos.data) { /* o campo Data do corte e o bloco dos horários acompanham na hora */
-          var bt = document.querySelector('[data-corte="' + c.id + '"][data-campo]'), ed = bt && bt.closest('.prod-corte'), di = ed && ed.querySelector('.prod-corte-topo input[type=date]');
+          var ed = barraC.closest('.prod-corte'), di = ed && ed.querySelector('.prod-corte-topo input[type=date]');
           if (di) { di.value = campos.data; di.dispatchEvent(new Event('blur')); }
         }
       });
+      return barraC;
     }
     /* SEO do vídeo só pode ser marcado com todos os campos do vídeo preenchidos */
     function faltaParaSeo(v) {
