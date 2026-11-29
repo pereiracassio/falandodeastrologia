@@ -235,6 +235,7 @@
           st.plBots.push([x[0], b]); st.pl.appendChild(b);
         });
         caixa.appendChild(st.pl); caixa.appendChild(st.aviso); caixa.appendChild(st.tit); caixa.appendChild(st.sem);
+        st.diag = el('div', { style: 'font-size:12px;opacity:.65;margin:2px 0' }); caixa.appendChild(st.diag); /* DIAGNÓSTICO TEMPORÁRIO: mostra o que o bloco está lendo */
         st.render = function () {
           if (caixa.__fonteData) st.iso = caixa.__fonteData(); /* a data vem do próprio campo na hora de desenhar (tocar num planeta antes da tela se atualizar mostrava "escolha a data") */
           var pl = P.planetaDoItem(st.item), h = st.iso ? horasDeJupiter(st.iso, pl.en) : [];
@@ -243,6 +244,7 @@
             pb[1].textContent = P.PLANETAS_HORAS.filter(function (x) { return x[0] === pb[0]; })[0][1] + (on ? '  ✓' : '');
             pb[1].style.color = on ? FdaTema.cor('terracota') : FdaTema.cor('azul-egipcio-escuro'); pb[1].style.fontWeight = on ? '700' : '400';
           });
+          st.diag.textContent = 'diagnóstico v32 · data lida do campo: ' + (caixa.__fonteData ? (caixa.__fonteData() || 'nenhuma') : 'sem leitura do campo') + ' · data usada: ' + (st.iso || 'nenhuma') + ' · planeta: ' + pl.pt + ' · horários: ' + h.length;
           st.aviso.textContent = st.iso ? '' : (st.avisoSemData || ''); st.aviso.style.display = st.aviso.textContent ? '' : 'none';
           st.tit.style.display = st.iso ? '' : 'none'; st.sem.style.display = st.iso && !h.length ? '' : 'none';
           if (st.iso) {
