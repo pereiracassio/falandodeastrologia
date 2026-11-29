@@ -169,6 +169,12 @@ window.ProducaoCaderno = function (ctx) {
           marcar();
         };
       }
+      if (!st.vigia && caixa.__fonteData) { /* o bloco SEMPRE acompanha o campo da data, de qualquer jeito que ela mude (digitada, calendário, outro aparelho) */
+        var sumidos = 0; st.vigia = setInterval(function () {
+          if (!caixa.isConnected) { if (++sumidos > 3) { clearInterval(st.vigia); st.vigia = null; } return; } sumidos = 0;
+          if (caixa.__fonteData() !== (st.iso || '')) st.render();
+        }, 500);
+      }
       st.iso = isoD; st.indice = indice; st.aoEscolher = aoEscolher; st.item = item || {}; st.aoPlaneta = aoPlaneta || function () {}; st.avisoSemData = avisoSemData;
       st.render();
     }
