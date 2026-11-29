@@ -516,7 +516,15 @@
         return b;
       });
       if (!comDatas) return el('div', { class: 'prod-seg' }, botoes); /* as datas só aparecem dentro do corte; nas listas e no To do, não */
-      return P.barraComDatas(botoes, ETAPAS_CORTE.map(function (x) { return x[0]; }), c.datas_etapas, function (o) { gravar('prod_cortes', cortes, c, { datas_etapas: o }); });
+      return P.barraComDatas(botoes, ETAPAS_CORTE.map(function (x) { return x[0]; }), c.datas_etapas, function (o) {
+        var campos = { datas_etapas: o };
+        if (o.shorts && o.shorts !== c.data) campos.data = o.shorts; /* a data do YouTube Shorts É a data do corte: é ela que vale para o To do, a Agenda e os horários do planeta */
+        gravar('prod_cortes', cortes, c, campos);
+        if (campos.data) { /* o campo Data do corte e o bloco dos horários acompanham na hora */
+          var bt = document.querySelector('[data-corte="' + c.id + '"][data-campo]'), ed = bt && bt.closest('.prod-corte'), di = ed && ed.querySelector('.prod-corte-topo input[type=date]');
+          if (di) { di.value = campos.data; di.dispatchEvent(new Event('blur')); }
+        }
+      });
     }
     /* SEO do vídeo só pode ser marcado com todos os campos do vídeo preenchidos */
     function faltaParaSeo(v) {
@@ -1497,7 +1505,7 @@
         var semDataJup = 'Escolha a data do corte para ver os horários.';
         var escolhaC = function (i) { gravar('prod_cortes', cortes, c, { hora_jupiter: i }); };
         var planetaC = function (pn) { gravar('prod_cortes', cortes, c, { planeta_hora: pn, hora_jupiter: null }); };
-        jupC.__fonteData = function () { return d.value || ''; };
+        jupC.__fonteData = function () { return (c.datas_etapas && c.datas_etapas.shorts) || d.value || ''; }; /* a data do YouTube Shorts manda; sem ela, o campo Data */
         jupiterEscolha(jupC, c.data, c.hora_jupiter == null ? null : c.hora_jupiter, semDataJup, escolhaC, c, planetaC);
         P.aoTerminarData(d, function () { jupiterEscolha(jupC, d.value, c.hora_jupiter == null ? null : c.hora_jupiter, semDataJup, escolhaC, c, planetaC); });
         /* link do vídeo deste corte no Google Fotos: mesmo campo de link padrão do site */
