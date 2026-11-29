@@ -1428,6 +1428,18 @@
       }, function () { if (eu === pedido) { rolaE.textContent = ''; rolaE.appendChild(el('p', { class: 'falha', style: 'margin-left:0', text: 'Não consegui abrir a Produção.' })); } });
     }
 
+    /* voltou ao app depois de um tempo (ex.: marcou algo no celular e abriu o iPad): a Produção lê de novo o que foi salvo e só se redesenha se mudou; nunca com um campo em uso */
+    var sumiuEm = 0;
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState !== 'visible') { sumiuEm = Date.now(); return; }
+      if (visao !== 'producao' || !prodMod || !prodCtx.esq || Date.now() - sumiuEm < 5000) return;
+      var a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
+      var eu = pedido;
+      prodMod.carregar().then(function (mudou) {
+        if (eu !== pedido || !mudou) return;
+        prodCtx.esq.textContent = ''; prodMod.ir(prodSerie || prodVideo ? 'series' : 'hoje', prodSerie, prodVideo, prodCorte); prodMod.tela();
+      }, function () { /* sem rede: fica como está */ });
+    });
     /* ---------- Projetos: a tela COMPLETA (caderno-projetos.js), de página em página: próximos passos · projetos → projeto · passos → subprojeto · passos ---------- */
     var projMod = null, projVer = null, projCtx = { P: P, C: C, app: el('div'), esq: null, dir: null,
       entrar: function (fn) { var e = projMod.estado(); projSel = e.aberto; projVer = e.ver; entrarPagina(fn); paginaCel('p2'); },
