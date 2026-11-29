@@ -138,6 +138,7 @@ window.ProducaoCaderno = function (ctx) {
         });
         caixa.appendChild(st.pl); caixa.appendChild(st.aviso); caixa.appendChild(st.tit); caixa.appendChild(st.sem);
         st.render = function () {
+          if (caixa.__fonteData) st.iso = caixa.__fonteData(); /* a data vem do próprio campo na hora de desenhar (tocar num planeta antes da tela se atualizar mostrava "escolha a data") */
           var pl = P.planetaDoItem(st.item), h = st.iso ? horasDeJupiter(st.iso, pl.en) : [];
           st.plBots.forEach(function (pb) {
             var on = st.item.planeta_hora === pb[0];
@@ -1383,6 +1384,7 @@ window.ProducaoCaderno = function (ctx) {
         var semDataJup = 'Escolha a data do corte para ver os horários.';
         var escolhaC = function (i) { gravar('prod_cortes', cortes, c, { hora_jupiter: i }); };
         var planetaC = function (pn) { gravar('prod_cortes', cortes, c, { planeta_hora: pn, hora_jupiter: null }); };
+        jupC.__fonteData = function () { return d.value || ''; };
         jupiterEscolha(jupC, c.data, c.hora_jupiter == null ? null : c.hora_jupiter, semDataJup, escolhaC, c, planetaC);
         P.aoTerminarData(d, function () { jupiterEscolha(jupC, d.value, c.hora_jupiter == null ? null : c.hora_jupiter, semDataJup, escolhaC, c, planetaC); });
         /* link do vídeo deste corte no Google Fotos: mesmo campo de link padrão do site */

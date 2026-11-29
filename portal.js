@@ -1159,8 +1159,11 @@ if (!window.FdaTema) window.FdaTema = { cor: function (n) { return { 'azul-egipc
   function aoTerminarData(inp, fn) {
     var ultimo = inp.value, t = null;
     var aplicar = function () { clearTimeout(t); if (inp.value === ultimo) return; ultimo = inp.value; fn(); };
-    inp.addEventListener('change', function () { clearTimeout(t); t = setTimeout(aplicar, 1200); });
-    inp.addEventListener('blur', function () { if (inp.value !== ultimo) { clearTimeout(t); t = setTimeout(aplicar, 1200); } });
+    var agendar = function () { clearTimeout(t); t = setTimeout(aplicar, 700); };
+    inp.addEventListener('change', agendar);
+    inp.addEventListener('blur', function () { if (inp.value !== ultimo) agendar(); });
+    /* tocou em qualquer outro lugar da página: o calendário não está mais aberto, aplica na hora */
+    document.addEventListener('pointerdown', function (ev) { if (inp.value !== ultimo && !(inp.parentNode && inp.parentNode.contains(ev.target))) aplicar(); }, true);
   }
   /* PADRÃO DE DATA EM TODO O SITE: o campo é só "dd / mm / aaaa" com um traço embaixo de cada parte, como data de caderno (vazio mostra dd / mm / aaaa apagado).
      O campo de verdade (o do navegador) fica por cima, invisível e do mesmo tamanho: o toque vai nele, então o seletor do iPhone/iPad abre normalmente e nada muda para
