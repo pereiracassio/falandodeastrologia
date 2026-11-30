@@ -1,6 +1,10 @@
 # REGRA MAIS IMPORTANTE: NUNCA USAR VERCEL SEM ELE AUTORIZAR ANTES (27/11/2026) — ordem dele, vale acima de qualquer outra
 **Ele odeia a Vercel e não quer nada dela.** Em 24/11 eu pus a apostila do curso para passar pela Vercel (`api/pdf.js`) sem avisar; a Vercel cancelou a publicação, a apostila parou de funcionar e ele só descobriu pelo aluno de teste. **Proibido criar ou mudar qualquer coisa em `api/` (Vercel) sem PERGUNTAR a ele ANTES e ele dizer sim.** Só em ÚLTIMO caso, depois de esgotar as outras saídas (navegador falando direto com o Supabase, função/gatilho no banco, Edge Function do Supabase, **API do Google chamada direto do navegador do administrador**, como o compartilhamento do Drive), e **dizendo a ele com todas as letras: "isto precisa da Vercel, porque ..., posso?"**. Se a pergunta não foi feita, não existe autorização. Vale para `api/*.js`, `vercel.json` e qualquer outra coisa que rode na Vercel.
 
+# CONVERSAR SEMPRE DE FORMA OBJETIVA (30/11/2026) — ordem dele, vale acima de qualquer outra regra de estilo
+**Responder SÓ o que ele perguntou, curto, direto, sem escrever livro.** Sem detalhe que a pergunta não pede, sem repetir o que ele já sabe, sem explicar o que ele não perguntou, sem reenviar o que ele já colou, sem fazer o que ele não pediu. Ele conversa por voz, perde-se em texto longo e gasta a cota. Uma pergunta = uma resposta curta. Pedir autorização (ex.: acesso ao repositório) em UMA frase, sem justificar. Errou? Dizer o erro em uma frase e corrigir, sem desculpa longa.
+**PDF de estudo: SEMPRE no padrão `estudo-pages/`** (`gerar.js`, `LEIA-ME.md`, `numeros.py`), nunca exportado direto do Claude Docs nem de outro jeito. Se não tiver o padrão à mão, buscar neste repositório antes de gerar; o PDF fora do padrão não serve para entregar ao aluno.
+
 # Notas para trabalhar neste repositório (site Falando de Astrologia)
 
 ## Papiro: nunca uma área mais clara ou mais escura que o resto (11/10/2026)
