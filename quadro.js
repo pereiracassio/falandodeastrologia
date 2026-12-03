@@ -69,7 +69,7 @@
     barraTopo.appendChild(btn('Desfazer', desfazer));
     tela.appendChild(barraTopo);
 
-    var area = el('div'); area.style.cssText = 'flex:1;position:relative;overflow:hidden;touch-action:none;-webkit-tap-highlight-color:transparent;min-height:0;background:var(--papiro-fundo,#e6d3a0)';
+    var area = el('div'); area.setAttribute('tabindex', '-1'); area.style.cssText = 'outline:0;flex:1;position:relative;overflow:hidden;touch-action:none;-webkit-tap-highlight-color:transparent;min-height:0;background:var(--papiro-fundo,#e6d3a0)';
     var folha = el('div'); folha.style.cssText = 'position:absolute;overflow:visible'; /* a folha é só a medida (3 por 2, no meio): a tela INTEIRA é papiro e pode ser usada; o que passa da medida continua valendo, só que em tela mais estreita fica para fora */
     var camada = el('div'); camada.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%';
     function lona(css) { var c = el('canvas'); c.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;' + (css || ''); return c; }
@@ -365,6 +365,7 @@
     }, { passive: false });
     area.addEventListener('pointerdown', function (e) {
       if (!carregado) return;
+      if (document.activeElement !== area && !(editando && editando.contains(e.target))) area.focus({ preventScroll: true }); /* o teclado (setas) só chega à página se algo dela está com o foco */
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       if (e.pointerType === 'pen') viuCaneta = true;
       if (editando && editando.contains(e.target)) return; /* dentro do texto que está sendo escrito: o toque é do texto */
@@ -454,10 +455,11 @@
       if (editando) { if (e.key === 'Escape') pararEdicao(); return; }
       if ((e.key === 'Delete' || e.key === 'Backspace') && selecionado) { e.preventDefault(); apagarItem(selecionado); }
       else if (e.key === 'z' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); desfazer(); }
-      else if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); irPara(pag + 1); }
-      else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); irPara(pag - 1); }
+      else if (e.key === 'ArrowRight' || e.code === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); irPara(pag + 1); }
+      else if (e.key === 'ArrowLeft' || e.code === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); irPara(pag - 1); }
     };
-    document.addEventListener('keydown', aoTeclar);
+    window.addEventListener('keydown', aoTeclar, true);
+    setTimeout(function () { if (!fechado && document.activeElement === document.body) area.focus({ preventScroll: true }); }, 300);
 
     /* ---------- guardar ---------- */
     function salvar() { if (!carregado) return; pendente = true; clearTimeout(esperaSalvar); esperaSalvar = setTimeout(gravarAgora, 900); }
@@ -472,7 +474,7 @@
     }
     function fechar() {
       pararEdicao(); gravarAgora(); fechado = true;
-      window.removeEventListener('resize', aoRedimensionar); document.removeEventListener('paste', aoColar); document.removeEventListener('keydown', aoTeclar);
+      window.removeEventListener('resize', aoRedimensionar); document.removeEventListener('paste', aoColar); window.removeEventListener('keydown', aoTeclar, true);
       document.body.style.overflow = overflowAntes; tela.remove();
       if (o.voltar) o.voltar();
     }
