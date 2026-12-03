@@ -75,7 +75,7 @@
       var h = P.estado.ler(), doAviso = new URLSearchParams(location.search).get('cliente');   /* ?cliente=ID: veio de um aviso */
       if (doAviso) h.cliente = doAviso;
       if (!h.cliente) { listaDeClientes(user); return; }
-      Promise.all([P.client.from('clientes').select('id,nome,email,nascimento,whatsapp,fatos_link,fatos_entrega_id').eq('id', h.cliente).maybeSingle(),
+      Promise.all([P.client.from('clientes').select('id,nome,email,nascimento,whatsapp,fatos_link,fatos_entrega_id,agenda_id').eq('id', h.cliente).maybeSingle(),
                    P.client.from('cliente_codigos').select('codigo').eq('cliente_id', h.cliente).maybeSingle()]).then(function (r) {
         if (r[0].error || !r[0].data) { listaDeClientes(user); return; }
         var c = r[0].data; c.codigo = (r[1].data && r[1].data.codigo) || '';
@@ -148,7 +148,7 @@
       });
 
       Promise.all([
-        P.client.from('clientes').select('id,nome,email,nascimento,whatsapp,fatos_link,fatos_entrega_id,retificacao_fatos_em,retificacao_fatos_vistos_em').order('nome'),
+        P.client.from('clientes').select('id,nome,email,nascimento,whatsapp,fatos_link,fatos_entrega_id,agenda_id,retificacao_fatos_em,retificacao_fatos_vistos_em').order('nome'),
         P.client.from('cliente_codigos').select('cliente_id,codigo')
       ]).then(function (res) {
         var r = res[0], rc = res[1];
@@ -378,6 +378,31 @@
         });
       });
       abaServicos.appendChild(form);
+
+      /* link da agenda do cliente (abre direto o agendamento, sem pedir os dados e sem criar outro cadastro) */
+      var agServico = el('input', { type: 'text', id: 'agServico', autocomplete: 'off' });
+      var agBloco = P.combo(agServico, function () {
+        return servicosLista.map(function (x) { return { valor: x.nome, rotulo: x.nome, busca: x.nome.toLowerCase() }; });
+      }, function (i) { agServico.value = i.valor; }, true);
+      var agMsg = el('p', { class: 'portal-msg' });
+      var agCopiar = el('button', { type: 'button', class: 'portal-btn', text: 'Copiar link da agenda' });
+      agCopiar.addEventListener('click', function () {
+        var nomeServ = agServico.value.trim();
+        if (!cliente.agenda_id) { P.mensagem(agMsg, 'Este cliente ainda não tem a agenda ligada ao cadastro.', 'erro'); return; }
+        if (!nomeServ) { P.mensagem(agMsg, 'Escolha o serviço.', 'erro'); return; }
+        var link = 'https://falandodeastrologia.com.br/cliente.html?u=87101e7e-657c-4ca6-ab73-495e00af149f&servico=' + encodeURIComponent(nomeServ) + '&c=' + encodeURIComponent(cliente.agenda_id);
+        var pronto = function () { P.mensagem(agMsg, 'Link copiado.', 'ok'); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(pronto, function () { agLink.value = link; agLink.style.display = ''; agLink.select(); });
+        else { agLink.value = link; agLink.style.display = ''; agLink.select(); }
+      });
+      var agLink = el('input', { type: 'text', readonly: '' });
+      agLink.style.display = 'none';
+      abaServicos.appendChild(el('div', { class: 'portal-cartao' }, [
+        el('h2', { text: 'Agenda de ' + cliente.nome }),
+        el('label', { for: 'agServico', text: 'Serviço' }), agServico, agBloco[1],
+        agMsg, agLink,
+        el('div', { class: 'portal-acoes' }, [agCopiar])
+      ]));
 
       var cartao = el('div', { class: 'portal-cartao' }, [el('h2', { text: 'O que ' + cliente.nome + ' vê' })]);
       abaServicos.appendChild(cartao);
