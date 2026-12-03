@@ -103,6 +103,7 @@
       dados = telas[ID] = { itens: [], tracos: [] }; pilha = []; selecionar(null); montarItens(); repintar(); salvar();
       if (arquivos.length) C.storage.from('site').remove(arquivos);
     }));
+    barraBaixo.appendChild(discreto('Ajustar à tela', ajustarATela));
     barraBaixo.appendChild(discreto('Apagar esta tela', apagarTela));
     tela.appendChild(barraBaixo);
 
@@ -492,6 +493,16 @@
       pilha = []; lasers = []; atual = null; arrasto = null; selecionado = null; editando = null;
       if (zoom !== 1) { zoom = 1; medir(); }
       montarItens(); repintar(); pintarTelas();
+    }
+    function ajustarATela() { /* tudo o que está escrito nesta tela passa a caber inteiro nela: encolhe o texto e as distâncias na mesma proporção */
+      if (!carregado) return; pararEdicao();
+      var ts = dados.itens.filter(function (i) { return i.tipo === 'txt'; });
+      if (!ts.length) return;
+      var topo = Math.min.apply(null, ts.map(function (i) { return i.y; })), fundo = Math.max.apply(null, ts.map(function (i) { return i.y + i.tam * 1.35; })), alvo = 0.9;
+      if (fundo <= alvo) { avisar('Já cabe na tela.'); setTimeout(function () { avisar(''); }, 2000); return; }
+      var k = (alvo - topo) / (fundo - topo);
+      ts.forEach(function (i) { i.y = topo + (i.y - topo) * k; i.tam = Math.max(0.015, i.tam * k); });
+      montarItens(); salvar();
     }
     function irPara(i) {
       if (!carregado || i < 0 || i >= ordem.length || i === pag) return;
