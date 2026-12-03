@@ -119,10 +119,18 @@
           var itens = [], y = 0.05, ic = t.icone ? String(t.icone) : '', x0 = ic ? 0.38 : 0.05, mt = ic ? 20 : 30, ml = ic ? 30 : 40, tl = ic ? 0.055 : 0.06;
           if (ic) itens.push(texto(ic, 0.06, 0.2, 0.38, '#1F5FA3')); /* ícone grande à esquerda, informações à direita */
           if (t.titulo) { quebrar(t.titulo, mt).forEach(function (l) { itens.push(texto(l, x0, y, 0.075, '#A03E25')); y += 0.1; }); y += 0.04; }
-          (t.linhas || []).forEach(function (l) {
-            if (!String(l).trim()) { y += 0.04; return; }
-            quebrar(l, ml).forEach(function (q) { itens.push(texto(q, x0, y, tl, '#1A1410')); y += 0.09; });
-          });
+          /* o texto SEMPRE cabe na tela: se passar do fim, diminui a letra (e junta mais palavras por linha) até caber */
+          var limite = (t.tabela && t.tabela.colunas) ? 0.5 : 0.9, fator = 1, y0 = y, feitas = [];
+          for (var tent = 0; tent < 30; tent++) {
+            y = y0; feitas = [];
+            (t.linhas || []).forEach(function (l) {
+              if (!String(l).trim()) { y += 0.04 * fator; return; }
+              quebrar(l, Math.floor(ml / fator)).forEach(function (q) { feitas.push(texto(q, x0, y, tl * fator, '#1A1410')); y += 0.09 * fator; });
+            });
+            if (y <= limite || fator <= 0.3) break;
+            fator -= 0.04;
+          }
+          feitas.forEach(function (i) { itens.push(i); });
           var tb = t.tabela;
           if (tb && tb.colunas) {
             var lg = tb.larguras || tb.colunas.map(function () { return 0.9 / tb.colunas.length; }), xs = [], ac = 0.05;
