@@ -388,12 +388,23 @@
       var agCopiar = el('button', { type: 'button', class: 'portal-btn', text: 'Copiar link da agenda' });
       agCopiar.addEventListener('click', function () {
         var nomeServ = agServico.value.trim();
-        if (!cliente.agenda_id) { P.mensagem(agMsg, 'Este cliente ainda não tem a agenda ligada ao cadastro.', 'erro'); return; }
         if (!nomeServ) { P.mensagem(agMsg, 'Escolha o serviço.', 'erro'); return; }
-        var link = 'https://falandodeastrologia.com.br/cliente.html?u=87101e7e-657c-4ca6-ab73-495e00af149f&servico=' + encodeURIComponent(nomeServ) + '&c=' + encodeURIComponent(cliente.agenda_id);
-        var pronto = function () { P.mensagem(agMsg, 'Link copiado.', 'ok'); };
-        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(pronto, function () { agLink.value = link; agLink.style.display = ''; agLink.select(); });
-        else { agLink.value = link; agLink.style.display = ''; agLink.select(); }
+        var montar = function (id) {
+          var link = 'https://falandodeastrologia.com.br/cliente.html?u=87101e7e-657c-4ca6-ab73-495e00af149f&servico=' + encodeURIComponent(nomeServ) + '&c=' + encodeURIComponent(id);
+          var mostrar = function () { agLink.value = link; agLink.style.display = ''; agLink.select(); P.mensagem(agMsg, 'Copie o link abaixo.', 'ok'); };
+          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(function () { P.mensagem(agMsg, 'Link copiado.', 'ok'); }, mostrar); else mostrar();
+        };
+        if (cliente.agenda_id) { montar(cliente.agenda_id); return; }
+        /* sem o vínculo guardado: pergunta ao Astro Hellenic pelo e-mail do cliente (a mesma busca do formulário) e guarda para as próximas vezes */
+        P.mensagem(agMsg, 'Procurando o cadastro...', 'ok');
+        var ah = window.supabase.createClient('https://ndgjenvddkmztmdixjhc.supabase.co', 'sb_publishable_VTjldgs8Hv1RODaMg7T57Q_ISzbnm5C', { auth: { persistSession: false, storageKey: 'fda-ah' } });
+        ah.rpc('cliente_conhecido', { p_user: '87101e7e-657c-4ca6-ab73-495e00af149f', p_email: cliente.email || '' }).then(function (r) {
+          if (r.error) { P.mensagem(agMsg, 'Erro ao procurar no Astro Hellenic: ' + r.error.message, 'erro'); return; }
+          if (!r.data) { P.mensagem(agMsg, 'Nenhum mapa com o e-mail ' + (cliente.email || '(vazio)') + ' na pasta Clientes do Astro Hellenic, com local de nascimento.', 'erro'); return; }
+          cliente.agenda_id = String(r.data);
+          P.client.from('clientes').update({ agenda_id: cliente.agenda_id }).eq('id', cliente.id).then(function () {});
+          montar(cliente.agenda_id);
+        });
       });
       var agLink = el('input', { type: 'text', readonly: '' });
       agLink.style.display = 'none';
