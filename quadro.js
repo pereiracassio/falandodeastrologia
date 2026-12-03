@@ -69,7 +69,7 @@
     barraTopo.appendChild(btn('Desfazer', desfazer));
     tela.appendChild(barraTopo);
 
-    var area = el('div'); area.setAttribute('tabindex', '-1'); area.style.cssText = 'outline:0;flex:1;position:relative;overflow:hidden;touch-action:none;-webkit-tap-highlight-color:transparent;min-height:0;background:var(--papiro-fundo,#e6d3a0)';
+    var area = el('div'); area.style.cssText = 'flex:1;position:relative;overflow:hidden;touch-action:none;-webkit-tap-highlight-color:transparent;min-height:0;background:var(--papiro-fundo,#e6d3a0)';
     var folha = el('div'); folha.style.cssText = 'position:absolute;overflow:visible'; /* a folha é só a medida (3 por 2, no meio): a tela INTEIRA é papiro e pode ser usada; o que passa da medida continua valendo, só que em tela mais estreita fica para fora */
     var camada = el('div'); camada.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%';
     function lona(css) { var c = el('canvas'); c.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;' + (css || ''); return c; }
@@ -365,7 +365,6 @@
     }, { passive: false });
     area.addEventListener('pointerdown', function (e) {
       if (!carregado) return;
-      if (document.activeElement !== area && !(editando && editando.contains(e.target))) area.focus({ preventScroll: true }); /* o teclado (setas) só chega à página se algo dela está com o foco */
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       if (e.pointerType === 'pen') viuCaneta = true;
       if (editando && editando.contains(e.target)) return; /* dentro do texto que está sendo escrito: o toque é do texto */
@@ -459,7 +458,13 @@
       else if (e.key === 'ArrowLeft' || e.code === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); irPara(pag - 1); }
     };
     window.addEventListener('keydown', aoTeclar, true);
-    setTimeout(function () { if (!fechado && document.activeElement === document.body) area.focus({ preventScroll: true }); }, 300);
+    /* o teclado (setas) só chega à página quando um campo de verdade tem o foco: um campo invisível, só de leitura e sem teclado na tela, fica com ele; não pinta nada no iPad */
+    var teclado = el('input'); teclado.readOnly = true; teclado.setAttribute('inputmode', 'none'); teclado.setAttribute('aria-hidden', 'true'); teclado.tabIndex = -1;
+    teclado.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;border:0;padding:0;margin:0;outline:0;pointer-events:none;caret-color:transparent';
+    tela.appendChild(teclado);
+    var pegarFoco = function () { var a = document.activeElement; if (fechado || editando || (a && a !== document.body && a !== teclado && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return; if (a !== teclado) teclado.focus({ preventScroll: true }); };
+    window.addEventListener('pointerup', function () { setTimeout(pegarFoco, 0); });
+    setTimeout(pegarFoco, 300);
 
     /* ---------- guardar ---------- */
     function salvar() { if (!carregado) return; pendente = true; clearTimeout(esperaSalvar); esperaSalvar = setTimeout(gravarAgora, 900); }
