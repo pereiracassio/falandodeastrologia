@@ -103,6 +103,7 @@
       dados = telas[ID] = { itens: [], tracos: [] }; pilha = []; selecionar(null); montarItens(); repintar(); salvar();
       if (arquivos.length) C.storage.from('site').remove(arquivos);
     }));
+    barraBaixo.appendChild(discreto('Ajustar à tela', ajustarATela));
     barraBaixo.appendChild(discreto('Apagar esta tela', apagarTela));
     tela.appendChild(barraBaixo);
 
@@ -454,10 +455,17 @@
       if (editando) { if (e.key === 'Escape') pararEdicao(); return; }
       if ((e.key === 'Delete' || e.key === 'Backspace') && selecionado) { e.preventDefault(); apagarItem(selecionado); }
       else if (e.key === 'z' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); desfazer(); }
-      else if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); irPara(pag + 1); }
-      else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); irPara(pag - 1); }
+      else if (e.key === 'ArrowRight' || e.code === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); irPara(pag + 1); }
+      else if (e.key === 'ArrowLeft' || e.code === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); irPara(pag - 1); }
     };
-    document.addEventListener('keydown', aoTeclar);
+    window.addEventListener('keydown', aoTeclar, true);
+    /* o teclado (setas) só chega à página quando um campo de verdade tem o foco: um campo invisível, só de leitura e sem teclado na tela, fica com ele; não pinta nada no iPad */
+    var teclado = el('input'); teclado.readOnly = true; teclado.setAttribute('inputmode', 'none'); teclado.setAttribute('aria-hidden', 'true'); teclado.tabIndex = -1;
+    teclado.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;border:0;padding:0;margin:0;outline:0;pointer-events:none;caret-color:transparent';
+    tela.appendChild(teclado);
+    var pegarFoco = function () { var a = document.activeElement; if (fechado || editando || (a && a !== document.body && a !== teclado && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return; if (a !== teclado) teclado.focus({ preventScroll: true }); };
+    window.addEventListener('pointerup', function () { setTimeout(pegarFoco, 0); });
+    setTimeout(pegarFoco, 300);
 
     /* ---------- guardar ---------- */
     function salvar() { if (!carregado) return; pendente = true; clearTimeout(esperaSalvar); esperaSalvar = setTimeout(gravarAgora, 900); }
@@ -472,7 +480,7 @@
     }
     function fechar() {
       pararEdicao(); gravarAgora(); fechado = true;
-      window.removeEventListener('resize', aoRedimensionar); document.removeEventListener('paste', aoColar); document.removeEventListener('keydown', aoTeclar);
+      window.removeEventListener('resize', aoRedimensionar); document.removeEventListener('paste', aoColar); window.removeEventListener('keydown', aoTeclar, true);
       document.body.style.overflow = overflowAntes; tela.remove();
       if (o.voltar) o.voltar();
     }
@@ -485,6 +493,16 @@
       pilha = []; lasers = []; atual = null; arrasto = null; selecionado = null; editando = null;
       if (zoom !== 1) { zoom = 1; medir(); }
       montarItens(); repintar(); pintarTelas();
+    }
+    function ajustarATela() { /* tudo o que está escrito nesta tela passa a caber inteiro nela: encolhe o texto e as distâncias na mesma proporção */
+      if (!carregado) return; pararEdicao();
+      var ts = dados.itens.filter(function (i) { return i.tipo === 'txt'; });
+      if (!ts.length) return;
+      var topo = Math.min.apply(null, ts.map(function (i) { return i.y; })), fundo = Math.max.apply(null, ts.map(function (i) { return i.y + i.tam * 1.35; })), alvo = 0.9;
+      if (fundo <= alvo) { avisar('Já cabe na tela.'); setTimeout(function () { avisar(''); }, 2000); return; }
+      var k = (alvo - topo) / (fundo - topo);
+      ts.forEach(function (i) { i.y = topo + (i.y - topo) * k; i.tam = Math.max(0.015, i.tam * k); });
+      montarItens(); salvar();
     }
     function irPara(i) {
       if (!carregado || i < 0 || i >= ordem.length || i === pag) return;
