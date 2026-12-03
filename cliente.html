@@ -88,7 +88,7 @@
       }
       /* link com o número do cadastro (c=): abre DIRETO a agenda daquele cadastro, sem formulário (usado pra mandar o link a um cliente que já tem cadastro) */
       var cDireto = q.get('c');
-      if (cDireto && /^[0-9a-f-]{36}$/i.test(cDireto)) {
+      if (cDireto && /^[0-9a-zA-Z-]{1,64}$/.test(cDireto)) {
         var ag = new URLSearchParams({ u: q.get('u'), c: cDireto, s: q.get('servico').slice(0, 400) });
         if (q.get('sa')) ag.set('sa', q.get('sa').slice(0, 400));
         abrir(AGENDA_BASE + '?' + ag.toString());
