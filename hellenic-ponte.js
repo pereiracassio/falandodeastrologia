@@ -10,7 +10,7 @@
   var AH_URL = 'https://ndgjenvddkmztmdixjhc.supabase.co', AH_KEY = 'sb_publishable_VTjldgs8Hv1RODaMg7T57Q_ISzbnm5C';
   var BASE = 'https://astrohellenic.com/', CHAVE = 'daily_hellenic_mapa';
   /* os scripts do Astro Hellenic são pedidos com este número: o aparelho nunca fica com uma cópia velha deles (subir o número quando eles mudarem) */
-  var VERSAO_MODULO = '20261112b';
+  var VERSAO_MODULO = '20261204a';
   var NOMES = ['Sol', 'Lua', 'Mercúrio', 'Vênus', 'Marte', 'Júpiter', 'Saturno', 'Fortuna', 'Espírito', 'Necessidade', 'Eros', 'Coragem', 'Vitória', 'Nêmesis', 'Áries', 'Touro', 'Gêmeos', 'Câncer', 'Leão', 'Virgem', 'Libra', 'Escorpião', 'Sagitário', 'Capricórnio', 'Aquário', 'Peixes'];
   var PLANETA = { Sun: 'Sol', Moon: 'Lua', Mercury: 'Mercúrio', Venus: 'Vênus', Mars: 'Marte', Jupiter: 'Júpiter', Saturn: 'Saturno' };
   /* ícones dos aspectos: os mesmos desenhos da Circumambulação do Astro Hellenic (direcoes.js, getAspectSymbolSVGDir), nas cores dos aspectos do papiro */
@@ -29,13 +29,14 @@
   }
   var escolhido; /* undefined = ainda não leu; null = sem mapa escolhido */
   /* ordem das técnicas no diário (escolha dele, guardada em site_config.daily_diario_ordem, vale em qualquer aparelho) */
-  var TECNICAS = [['circumambulacao', 'Circumambulação'], ['liberacao_fortune', 'Liberação da Fortuna'], ['liberacao_spirit', 'Liberação do Espírito'], ['liberacao_venus', 'Liberação de Eros'], ['decenios', 'Decênios'], ['profeccao', 'Profecção']];
+  var TECNICAS = [['circumambulacao', 'Circumambulação'], ['liberacao_fortune', 'Liberação da Fortuna'], ['liberacao_spirit', 'Liberação do Espírito'], ['liberacao_venus', 'Liberação de Eros'], ['liberacao_mercury', 'Liberação da Necessidade'], ['decenios', 'Decênios'], ['profeccao', 'Profecção']];
   var ordemSalva; /* undefined = ainda não leu */
   function ordemValida(v) {
     var ids = TECNICAS.map(function (t) { return t[0]; });
     var legado = []; /* ordem salva antes de separar os lotes: 'liberacao' vira Fortuna, Espírito e Eros, no mesmo lugar */
     (Array.isArray(v) ? v : []).forEach(function (x) { if (x === 'liberacao') legado.push('liberacao_fortune', 'liberacao_spirit', 'liberacao_venus'); else legado.push(x); });
     var r = legado.filter(function (x, i, a) { return ids.indexOf(x) >= 0 && a.indexOf(x) === i; });
+    if (r.indexOf('liberacao_mercury') < 0 && r.indexOf('liberacao_venus') >= 0) r.splice(r.indexOf('liberacao_venus') + 1, 0, 'liberacao_mercury'); /* a Necessidade entra logo depois de Eros */
     ids.forEach(function (x) { if (r.indexOf(x) < 0) r.push(x); }); /* técnica nova entra no fim */
     return r;
   }
@@ -104,14 +105,22 @@
 
   /* ícones das técnicas: os MESMOS da barra de cima do Astro Hellenic (index.html, botões das ferramentas), desenho em grade 64 */
   var ICONES_TEC = {"circumambulacao": {"sw": "3", "inner": "<path d=\"M 32 8 A 24 24 0 1 1 10 24\"/> <polyline points=\"18,16 10,24 6,14\"/> <circle cx=\"32\" cy=\"32\" r=\"3\" fill=\"currentColor\" stroke=\"none\"/>"}, "liberacao": {"sw": "4", "inner": "<rect x=\"14\" y=\"28\" width=\"36\" height=\"28\" rx=\"5\"/> <path d=\"M22,28 V18 A12,12 0 0 1 44,10\"/> <circle cx=\"32\" cy=\"40\" r=\"3\" fill=\"currentColor\" stroke=\"none\"/> <line x1=\"32\" y1=\"43\" x2=\"32\" y2=\"49\"/>"}, "decenios": {"sw": "3", "inner": "<path d=\"M14,6 H50 M14,58 H50\"/> <path d=\"M16,6 C16,24 48,24 48,6\"/> <path d=\"M16,58 C16,40 48,40 48,58\"/> <path d=\"M28,26 L36,26 L32,32 Z\" fill=\"currentColor\" stroke=\"none\"/>"}, "profeccao": {"sw": "3", "inner": "<circle cx=\"32\" cy=\"32\" r=\"26\"/> <line x1=\"32\" y1=\"6\" x2=\"32\" y2=\"58\"/> <line x1=\"6\" y1=\"32\" x2=\"58\" y2=\"32\"/> <line x1=\"14\" y1=\"14\" x2=\"50\" y2=\"50\"/> <line x1=\"50\" y1=\"14\" x2=\"14\" y2=\"50\"/> <path d=\"M32,32 L48,20\" stroke-width=\"3.5\"/> <polyline points=\"42,18 48,20 46,26\" stroke-width=\"3.5\"/>"}};
-  var NOME_TEC = { circumambulacao: 'Circumambulação', liberacao_fortune: 'Liberação da Fortuna', liberacao_spirit: 'Liberação do Espírito', liberacao_venus: 'Liberação de Eros', geral: 'Nota', decenios: 'Decênios', profeccao: 'Profecção' };
-  var LOTE_TEC = { liberacao_fortune: 'Fortuna', liberacao_spirit: 'Espírito', liberacao_venus: 'Eros' };
+  var NOME_TEC = { circumambulacao: 'Circumambulação', liberacao_fortune: 'Liberação da Fortuna', liberacao_spirit: 'Liberação do Espírito', liberacao_venus: 'Liberação de Eros', liberacao_mercury: 'Liberação da Necessidade', geral: 'Nota', decenios: 'Decênios', profeccao: 'Profecção' };
+  var LOTE_TEC = { liberacao_fortune: 'Fortuna', liberacao_spirit: 'Espírito', liberacao_venus: 'Eros', liberacao_mercury: 'Necessidade' };
+  /* Eros e Necessidade são os de VALENS: o mesmo ícone do Astro Hellenic (círculo com o nome abreviado), não o dos lotes herméticos */
+  var SELO_LOTE = { Eros: 'EROS', Necessidade: 'NEC' };
+  function iconeLote(nome, estilo) {
+    if (!SELO_LOTE[nome]) return el('span', { class: 'oe-ic', style: estilo || '', text: icone(nome) });
+    var t = SELO_LOTE[nome], e = el('span', { title: nome, style: 'display:inline-block;line-height:0;vertical-align:-6px;' + (estilo || '') });
+    e.innerHTML = '<svg width="24" height="24" viewBox="-12 -12 24 24"><circle r="10" fill="none" stroke="currentColor" stroke-width="1.8"/><text y="3" font-size="' + (t.length > 3 ? 7 : 8.3) + '" font-weight="800" fill="currentColor" text-anchor="middle">' + t + '</text></svg>';
+    return e;
+  }
   /* o ícone da técnica (e, na Liberação, o do lote logo depois) */
   function iconeTecnica(id, tam) {
     if (id === 'geral') return el('span', { class: 'oe-tec', text: '✎' }); /* nota sem técnica: leva o retrato de todas */
     var base = id.indexOf('liberacao') === 0 ? 'liberacao' : id, d = ICONES_TEC[base], e = el('span', { class: 'oe-tec', title: NOME_TEC[id] || '' });
     if (d) { var sv = el('span'); sv.innerHTML = '<svg width="' + (tam || 22) + '" height="' + (tam || 22) + '" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="' + d.sw + '" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px">' + d.inner + '</svg>'; e.appendChild(sv); }
-    if (LOTE_TEC[id]) e.appendChild(el('span', { class: 'oe-ic', style: 'margin-left:4px', text: icone(LOTE_TEC[id]) }));
+    if (LOTE_TEC[id]) e.appendChild(iconeLote(LOTE_TEC[id], 'margin-left:4px'));
     return e;
   }
   /* anotações do diário: tabela diario_notas (várias por dia e técnica, cada uma com a hora), no Supabase do Falando de Astrologia */
@@ -176,7 +185,7 @@
       var cx = el('div', { class: 'nota-pos-todas' });
       var ord = ordemSalva ? ordemValida(ordemSalva) : null, lista = (p.t || []).slice(); /* na ordem que ele escolheu agora, não na de quando a nota foi feita */
       if (ord) lista.sort(function (a, b) { return ord.indexOf(a[0]) - ord.indexOf(b[0]); });
-      var CURTO = { circumambulacao: 'Circumambulação', liberacao_fortune: 'Liberação', liberacao_spirit: 'Liberação', liberacao_venus: 'Liberação', decenios: 'Decênios', profeccao: 'Profecção' };
+      var CURTO = { circumambulacao: 'Circumambulação', liberacao_fortune: 'Liberação', liberacao_spirit: 'Liberação', liberacao_venus: 'Liberação', liberacao_mercury: 'Liberação', decenios: 'Decênios', profeccao: 'Profecção' };
       lista.forEach(function (x) { var l = posicaoEl(x[1]); if (l) cx.appendChild(el('div', { class: 'np-t' }, [iconeTecnica(x[0], 15), l])); });
       return cx;
     }
@@ -227,7 +236,7 @@
   }
   function grupo(titulo, linhas, iconeNome) {
     var t = el('div', { class: 'rotulo-fixo', text: titulo });
-    if (iconeNome) { t.appendChild(document.createTextNode(' ')); t.appendChild(el('span', { class: 'oe-ic', text: icone(iconeNome) })); }
+    if (iconeNome) { t.appendChild(document.createTextNode(' ')); t.appendChild(iconeLote(iconeNome)); }
     var g = el('div', { class: 'oe-g' }, [t]);
     linhas.forEach(function (l) { g.appendChild(l); });
     return g;
@@ -239,7 +248,7 @@
     if (circ.aspecto) ls.push(linha('Aspecto', [aspectoIcone(circ.aspecto.tipo), '  ', gp(circ.aspecto.planetId)], circ.aspecto, 'anosCivis'));
     if (circ.termo) ls.push(linha('Termo', [sig(circ.termo.signIdx), '  ', gp(circ.termo.planetId)], circ.termo, 'anosCivis'));
     blocos.circumambulacao = [grupo('Circumambulação', ls.length ? ls : [linha('', ['Fora dos 12 signos'])])];
-    [['fortune', 'Fortuna'], ['spirit', 'Espírito'], ['venus', 'Eros']].forEach(function (x) {
+    [['fortune', 'Fortuna'], ['spirit', 'Espírito'], ['venus', 'Eros'], ['mercury', 'Necessidade']].forEach(function (x) {
       var niv = r.liberacao[x[0]];
       blocos['liberacao_' + x[0]] = [grupo('Liberação', niv ? niv.filter(Boolean).map(function (n) { return linha('Nível ' + n.nivel, [sig(n.signIdx)].concat(selosDe(n)), n, ['anos', 'meses', 'dias', 'horas'][n.nivel - 1]); }) : [linha('', ['Fora do período'])], x[1])];
     });
