@@ -11,6 +11,8 @@
   var BASE = 'https://astrohellenic.com/', CHAVE = 'daily_hellenic_mapa';
   /* os scripts do Astro Hellenic são pedidos com este número: o aparelho nunca fica com uma cópia velha deles (subir o número quando eles mudarem) */
   var VERSAO_MODULO = '20261204a';
+  /* versão da posição guardada nas anotações: 2 = Eros e Necessidade de Valens. Subir quando o cálculo mudar, para as anotações serem recalculadas */
+  var VERSAO_POSICAO = 2;
   var NOMES = ['Sol', 'Lua', 'Mercúrio', 'Vênus', 'Marte', 'Júpiter', 'Saturno', 'Fortuna', 'Espírito', 'Necessidade', 'Eros', 'Coragem', 'Vitória', 'Nêmesis', 'Áries', 'Touro', 'Gêmeos', 'Câncer', 'Leão', 'Virgem', 'Libra', 'Escorpião', 'Sagitário', 'Capricórnio', 'Aquário', 'Peixes'];
   var PLANETA = { Sun: 'Sol', Moon: 'Lua', Mercury: 'Mercúrio', Venus: 'Vênus', Mars: 'Marte', Jupiter: 'Júpiter', Saturn: 'Saturno' };
   /* ícones dos aspectos: os mesmos desenhos da Circumambulação do Astro Hellenic (direcoes.js, getAspectSymbolSVGDir), nas cores dos aspectos do papiro */
@@ -149,7 +151,7 @@
         return calcularEm(m, quando).then(function (r) {
           if (tecId !== 'geral') return extrairPosicao(r, tecId);
           /* nota sem técnica: o retrato de TODAS naquele dia e hora, na ordem que ele escolheu no diário */
-          return lerOrdem(false).then(function (ordem) { return { k: 'todas', t: ordemValida(ordem).map(function (id) { return [id, extrairPosicao(r, id)]; }).filter(function (x) { return x[1]; }) }; });
+          return lerOrdem(false).then(function (ordem) { return { k: 'todas', v: 'mercury' in r.liberacao ? VERSAO_POSICAO : undefined, t: ordemValida(ordem).map(function (id) { return [id, extrairPosicao(r, id)]; }).filter(function (x) { return x[1]; }) }; });
         });
       });
     }, function () { return null; });
@@ -162,10 +164,10 @@
     if (tecId === 'circumambulacao') { var c = r.circumambulacao; return { k: 'circ', ts: c.termo ? c.termo.signIdx : null, tp: c.termo ? c.termo.planetId : null, tn: c.termo ? !!ns[c.termo.planetId] : false, at: c.aspecto ? c.aspecto.tipo : null, ap: c.aspecto ? c.aspecto.planetId : null, an: c.aspecto ? !!ns[c.aspecto.planetId] : false }; }
     return null;
   }
-  /* anotações feitas antes de a posição ser guardada: calcula agora (a posição de um momento passado é sempre a mesma) e guarda de uma vez, para nunca mais recalcular */
+  /* anotações sem a posição guardada, ou guardada por um cálculo antigo: calcula agora (a posição de um momento passado é sempre a mesma) e guarda */
   var posTentadas = {};
   function completarPosicoes(rows) {
-    var falta = (rows || []).filter(function (n) { return (!n.posicao || n.posicao.k !== 'todas') && n.id && !posTentadas[n.id]; }).slice(0, 150);
+    var falta = (rows || []).filter(function (n) { return (!n.posicao || n.posicao.k !== 'todas' || n.posicao.v !== VERSAO_POSICAO) && n.id && !posTentadas[n.id]; }).slice(0, 150);
     if (!falta.length) return Promise.resolve(false);
     falta.forEach(function (n) { posTentadas[n.id] = true; });
     return Promise.all(falta.map(function (n) {
