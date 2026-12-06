@@ -1421,7 +1421,7 @@ window.ProducaoCaderno = function (ctx) {
         });
         caixaFotosC.appendChild(campoLC);
         var editor = el('div', { class: 'prod-corte' }, [
-          el('div', { class: 'prod-corte-topo' }, [campo('Título', t, function () { return t.value.trim(); }), P.colunaData(el('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:nowrap;white-space:nowrap' }, [c.criado_em ? el('span', { text: curta(String(c.criado_em).slice(0, 10)) + ' até', style: 'color:var(--preto-tinta,#16233F)' }) : null, d]), 'Data')]),
+          el('div', { class: 'prod-corte-topo' }, [campo('Título', t, function () { return t.value.trim(); }), el('div', { class: 'data-coluna', style: 'display:flex;align-items:center;gap:8px;flex-wrap:nowrap;white-space:nowrap' }, [c.criado_em ? el('span', { text: curta(String(c.criado_em).slice(0, 10)) + ' até', style: 'color:var(--preto-tinta,#16233F)' }) : null, d])]),
           barraTempo(c.criado_em, c.data, cortePostado(c)),
           el('div', { class: 'prod-linha', style: 'border:0;padding:0 0 10px' }, [chipsDoCorte(c, true)]),
           faltaSeoCorte,
