@@ -289,6 +289,8 @@
     function somarDias(s, n) { var d = deIso(s); d.setDate(d.getDate() + n); return iso(d); }
     function hoje() { return iso(new Date()); }
     function curta(s) { return s ? deIso(s).getDate() + '/' + String(deIso(s).getMonth() + 1).padStart(2, '0') : ''; }
+    /* início da contagem (dia em que o corte foi criado), na frente da data final: "12/11 até ter 15/12" */
+    function deQuando(c) { return c.criado_em ? curta(String(c.criado_em).slice(0, 10)) + ' até ' : ''; }
     function comDia(s) { return s ? DIAS_CURTOS[deIso(s).getDay()] + ' ' + curta(s) : 'sem data'; }
     function proximoDiaDaSemana(s, dia) { var d = deIso(s); while (d.getDay() !== dia) d.setDate(d.getDate() + 1); return iso(d); }
     function proximoDiaUtil(s) { var d = deIso(s); while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1); return iso(d); }
@@ -647,9 +649,7 @@
     /* a barra do tempo é a mesma em todo lugar: "62% [barra] 12/23 dias" (a barra fica sempre, mesmo com o item pronto) */
     function barraTempo(criado, fimISO, pronto) {
       var t = tempoProx(criado, fimISO);
-      if (!t) return null;
-      /* de onde a contagem começa (o dia em que foi criado), pequeno e apagado embaixo da barra */
-      return el('div', {}, [barraProx(t.pct, t.cor, t.texto, true), el('div', { text: 'desde ' + curta(String(criado).slice(0, 10)), style: 'font-size:12px;opacity:.6;margin-top:2px' })]);
+      return t ? barraProx(t.pct, t.cor, t.texto, true) : null;
     }
     function escolhaAcesso(atual, aoEscolher) {
       var valor = atual === 'membros' ? 'membros' : 'publico', botoes = [];
@@ -1526,7 +1526,7 @@
         });
         caixaFotosC.appendChild(campoLC);
         var editor = el('div', { class: 'prod-corte' }, [
-          el('div', { class: 'prod-corte-topo' }, [campo('Título', t, function () { return t.value.trim(); }), P.colunaData(d, 'Data')]),
+          el('div', { class: 'prod-corte-topo' }, [campo('Título', t, function () { return t.value.trim(); }), P.colunaData(d, c.criado_em ? 'De ' + curta(String(c.criado_em).slice(0, 10)) + ' até' : 'Data')]),
           barraTempo(c.criado_em, c.data, cortePostado(c)),
           el('div', { class: 'prod-linha', style: 'border:0;padding:0 0 10px' }, [chipsDoCorte(c, true)]),
           faltaSeoCorte,
@@ -1539,8 +1539,8 @@
         ce.insertBefore(editor, fimCe); editores[c.id] = editor;
         verSeoCorte();
         /* na lista de cortes: uma linha por corte; tocar abre esse corte */
-        var nomeC = el('span', { class: 'prod-nome', text: c.titulo || 'Corte' }), dataC = el('span', { class: 'prod-data', style: 'display:block;color:var(--preto-tinta,#16233F)', text: c.data ? comDia(c.data) : 'sem data' }); /* data em preto: menos cor, para ler logo que é a data */
-        P.aoTerminarData(d, function () { dataC.textContent = d.value ? comDia(d.value) : 'sem data'; c.data = d.value || null; reposicionarCortes(); });
+        var nomeC = el('span', { class: 'prod-nome', text: c.titulo || 'Corte' }), dataC = el('span', { class: 'prod-data', style: 'display:block;color:var(--preto-tinta,#16233F)', text: c.data ? deQuando(c) + comDia(c.data) : 'sem data' }); /* data em preto: menos cor, para ler logo que é a data */
+        P.aoTerminarData(d, function () { dataC.textContent = d.value ? deQuando(c) + comDia(d.value) : 'sem data'; c.data = d.value || null; reposicionarCortes(); });
         t.addEventListener('change', function () { nomeC.textContent = t.value.trim() || 'Corte'; botCorte.textContent = nomeDoCorteAberto(); });
         var abrirC = function () { corteAberto = c.id; mostrarAbaVideo('corte'); window.scrollTo(0, 0); };
         var linhaC = el('div', { class: 'prod-linha', style: 'cursor:pointer' }, [el('div', { style: 'flex:1;min-width:160px' }, [nomeC, dataC,
