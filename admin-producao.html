@@ -1464,7 +1464,13 @@
       ce.appendChild(el('div', { class: 'portal-acoes', style: 'margin:18px 0 0' }, [botaoVoltar()]));
       var fimCe = ce.lastChild;
       var concluido = function (c) { return !!(c.instagram && c.tiktok); };
-      var ordenados = lista.filter(function (c) { return !concluido(c); }).concat(lista.filter(concluido)), rotuloConcl = null;
+      /* por data: o corte com data mais perto vem primeiro; sem data vai depois dos que têm; empate fica na ordem de criação */
+      var porData = function (x, y) { return (x.data ? 0 : 1) - (y.data ? 0 : 1) || String(x.data || '').localeCompare(String(y.data || '')) || (x.ordem || 0) - (y.ordem || 0); };
+      var ordenados = lista.filter(function (c) { return !concluido(c); }).sort(porData).concat(lista.filter(concluido).sort(porData)), rotuloConcl = null, linhasC = {};
+      /* mudou a data de um corte: só ele muda de lugar na lista (as outras linhas são as mesmas, só trocam de posição) */
+      function reposicionarCortes() {
+        cortesDe(v.id).filter(function (c) { return !concluido(c) && linhasC[c.id]; }).sort(porData).forEach(function (c) { cc.insertBefore(linhasC[c.id], rotuloConcl || msgC); });
+      }
       function montarCorte(c) {
         var t = el('input', { type: 'text', maxlength: '160', placeholder: 'Título ou ideia do corte' }); t.value = c.titulo || '';
         var d = el('input', { type: 'date' }); d.value = c.data || '';
@@ -1532,14 +1538,14 @@
         verSeoCorte();
         /* na lista de cortes: uma linha por corte; tocar abre esse corte */
         var nomeC = el('span', { class: 'prod-nome', text: c.titulo || 'Corte' }), dataC = el('span', { class: 'prod-data', style: 'display:block;color:var(--preto-tinta,#16233F)', text: c.data ? comDia(c.data) : 'sem data' }); /* data em preto: menos cor, para ler logo que é a data */
-        P.aoTerminarData(d, function () { dataC.textContent = d.value ? comDia(d.value) : 'sem data'; });
+        P.aoTerminarData(d, function () { dataC.textContent = d.value ? comDia(d.value) : 'sem data'; c.data = d.value || null; reposicionarCortes(); });
         t.addEventListener('change', function () { nomeC.textContent = t.value.trim() || 'Corte'; botCorte.textContent = nomeDoCorteAberto(); });
         var abrirC = function () { corteAberto = c.id; mostrarAbaVideo('corte'); window.scrollTo(0, 0); };
         var linhaC = el('div', { class: 'prod-linha', style: 'cursor:pointer' }, [el('div', { style: 'flex:1;min-width:160px' }, [nomeC, dataC,
           chipsDoCorte(c),
           barraTempo(c.criado_em, c.data, concluido(c))])]);
         linhaC.addEventListener('click', function (e) { if (e.target.tagName !== 'BUTTON') abrirC(); });
-        cc.insertBefore(linhaC, concluido(c) ? msgC : (rotuloConcl || msgC)); /* entra no lugar certo da lista, sem refazer as outras */
+        linhasC[c.id] = linhaC; cc.insertBefore(linhaC, concluido(c) ? msgC : (rotuloConcl || msgC)); /* entra no lugar certo da lista, sem refazer as outras */
       }
       ordenados.forEach(function (c) {
         if (concluido(c) && !rotuloConcl && lista.some(function (x) { return !concluido(x); })) { rotuloConcl = el('p', { class: 'prod-grupo', text: 'Concluídos' }); cc.insertBefore(rotuloConcl, msgC); }
