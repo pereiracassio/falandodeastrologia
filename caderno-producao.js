@@ -533,7 +533,9 @@ window.ProducaoCaderno = function (ctx) {
     /* a barra do tempo é a mesma em todo lugar: "62% [barra] 12/23 dias" (a barra fica sempre, mesmo com o item pronto) */
     function barraTempo(criado, fimISO, pronto) {
       var t = tempoProx(criado, fimISO);
-      return t ? barraProx(t.pct, t.cor, t.texto, true) : null;
+      if (!t) return null;
+      /* de onde a contagem começa (o dia em que foi criado), pequeno e apagado embaixo da barra */
+      return el('div', {}, [barraProx(t.pct, t.cor, t.texto, true), el('div', { text: 'desde ' + curta(String(criado).slice(0, 10)), style: 'font-size:12px;opacity:.6;margin-top:2px' })]);
     }
     function escolhaAcesso(atual, aoEscolher) {
       var valor = atual === 'membros' ? 'membros' : 'publico', botoes = [];
