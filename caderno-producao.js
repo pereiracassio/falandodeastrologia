@@ -10,7 +10,7 @@ window.ProducaoCaderno = function (ctx) {
     var ETAPAS = [['roteiro_ok', 'Roteiro'], ['gravado', 'Gravação'], ['editado', 'E. grossa'], ['edicao_fina', 'E. fina'], ['capa', 'Capa'], ['seo_ok', 'SEO'], ['no_ar', 'Membros'], ['publico_ok', 'Público'], ['cortes_feitos', 'Cortes'], ['blog_ok', 'Blog']];
     /* Público só existe no vídeo marcado como público; Capa se marca sozinha (tem foto = feita) */
     /* vídeo curto: roteiro, gravação, edição, capa, SEO e onde foi postado (YouTube Shorts, Instagram, TikTok) */
-    var ETAPAS_CURTO = [['roteiro_ok', 'Roteiro'], ['gravado', 'Gravação'], ['editado', 'Edição'], ['capa', 'Capa'], ['seo_ok', 'SEO'], ['shorts', 'YouTube Shorts'], ['instagram', 'Instagram'], ['tiktok', 'TikTok']];
+    var ETAPAS_CURTO = [['roteiro_ok', 'Roteiro'], ['gravado', 'Gravação'], ['editado', 'Edição'], ['capa', 'Capa'], ['seo_ok', 'SEO'], ['shorts', 'YouTube Shorts'], ['instagram', 'Instagram'], ['tiktok', 'TikTok'], ['blog_ok', 'Blog']];
     var etapasLista = function (v) { return curtoDe(v) ? ETAPAS_CURTO : ETAPAS; };
     function etapasDoVideo(v) { if (curtoDe(v)) return ETAPAS_CURTO; return ETAPAS.filter(function (e) { return e[0] !== 'publico_ok' || (v.acesso || 'publico') !== 'membros'; }); }
     /* Público se marca sozinho: já está para os membros (link do YouTube) e chegou o dia marcado para ficar público */
@@ -505,7 +505,7 @@ window.ProducaoCaderno = function (ctx) {
       var curtoV = curtoDe(v), atual = Object.assign({}, v.datas_etapas);
       if (v.data_gravar) atual.gravado = v.data_gravar; if (v.data_postar) atual.no_ar = v.data_postar; if (v.data_publico) atual.publico_ok = v.data_publico; if (v.data_cortes) atual.cortes_feitos = v.data_cortes; if (v.data_blog) atual.blog_ok = v.data_blog;
       var barraDatas = P.barraComDatas(botoes, lista.map(function (x) { return x[0]; }), atual, function (o) {
-        if (curtoV) { var rc = Object.assign({}, o); delete rc.gravado; gravar('prod_videos', videos, v, { datas_etapas: rc, data_gravar: o.gravado || null }); return; }
+        if (curtoV) { var rc = Object.assign({}, o); delete rc.gravado; delete rc.blog_ok; gravar('prod_videos', videos, v, { datas_etapas: rc, data_gravar: o.gravado || null, data_blog: o.blog_ok || null }); return; }
         var rest = Object.assign({}, o); ['gravado', 'no_ar', 'publico_ok', 'cortes_feitos', 'blog_ok'].forEach(function (k) { delete rest[k]; });
         gravar('prod_videos', videos, v, { datas_etapas: rest, data_gravar: o.gravado || null, data_postar: o.no_ar || null, data_publico: o.publico_ok || null, data_cortes: o.cortes_feitos || null, data_blog: o.blog_ok || null });
       }, aoSairData);
@@ -538,7 +538,7 @@ window.ProducaoCaderno = function (ctx) {
       return 'rgb(' + de.map(function (c, k) { return Math.round(c + (para[k] - c) * t); }).join(',') + ')';
     }
     /* vídeo público: termina no dia em que fica público; só para membros: no dia em que fica disponível para os membros */
-    function fimDoVideo(v) { if (curtoDe(v)) { var dd = Object.keys(v.datas_etapas || {}).map(function (k) { return v.datas_etapas[k]; }).concat(v.data_gravar || []).filter(Boolean).sort(); return dd.length ? dd[dd.length - 1] : null; } return (rotuloAcesso(v) === 'público' && v.data_publico) || v.data_postar || null; }
+    function fimDoVideo(v) { if (curtoDe(v)) { var dd = Object.keys(v.datas_etapas || {}).map(function (k) { return v.datas_etapas[k]; }).concat(v.data_gravar || [], v.data_blog || []).filter(Boolean).sort(); return dd.length ? dd[dd.length - 1] : null; } return (rotuloAcesso(v) === 'público' && v.data_publico) || v.data_postar || null; }
     function cortePostado(c) { return !!(c.shorts && c.instagram && c.tiktok); }
     /* a barra do tempo é a mesma em todo lugar: "62% [barra] 12/23 dias" (a barra fica sempre, mesmo com o item pronto) */
     function barraTempo(criado, fimISO, pronto) {
@@ -660,7 +660,7 @@ window.ProducaoCaderno = function (ctx) {
       area.appendChild(cartao);
       var itens = [];
       videos.forEach(function (v) {
-        var curtoPronto = curtoDe(v) && v.shorts && v.instagram && v.tiktok;
+        var curtoPronto = curtoDe(v) && v.shorts && v.instagram && v.tiktok && v.blog_ok;
         if (curtoDe(v) ? curtoPronto : v.no_ar) return;
         var EL = etapasLista(v), feitas = EL.filter(function (e) { return etapaDoVideoFeita(v, e[0]); }).length, fim = fimDoVideo(v);
         if (!fim) return; /* entra tudo que tem data, tenha etapa marcada ou não */
