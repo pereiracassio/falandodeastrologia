@@ -21,6 +21,7 @@ window.ProducaoCaderno = function (ctx) {
     var BLOCO_FIXO_DESCRICAO = '✨ Atendimentos e Consultas Astrológicas\nEstude comigo ou agende Mapa Natal Clássico, Revolução Solar, Previsões Astrológicas em https://falandodeastrologia.com.br\n\n💎 Apoie o Canal\n• Contribuição via Pix: cassiofalandodeastrologia@gmail.com\n• Torne-se Membro do Canal: confira os níveis e benefícios 👉 https://youtu.be/pNtRwLHb1us?is=r-XY9_GwyXppsACF\n';
     /* o texto fixo pode ser editado em Configurações ("Texto fixo dos vídeos", site_config.prod_texto_fixo); sem nada salvo lá vale o de cima */
     var TEXTO_FIXO = BLOCO_FIXO_DESCRICAO;
+    var TEXTO_FIXO_CURTO = ''; /* texto fixo dos vídeos curtos (Configurações → Produção, site_config.prod_texto_fixo_curto) */
     function fimDescricao() { var f = String(TEXTO_FIXO || '').replace(/\s+$/, ''); return '\n\n' + (f ? f + '\n\n' : '') + LINHA_DESCRICAO + '\nCapítulos\n00:00 Início\n'; }
     /* lê uma nota do Notas da Apple (colada) e separa: título (1ª linha), roteiro em blocos ("Bloco N: ..."), texto do YouTube (depois da 1ª linha de traços até "Cards"), cards e tags */
     function lerNotaDoNotas(bruto) {
@@ -339,13 +340,15 @@ window.ProducaoCaderno = function (ctx) {
         C.from('prod_cortes').select('*').order('ordem').order('criado_em'),
         C.from('site_config').select('valor').eq('chave', 'prod_local_horas').maybeSingle(),
         C.from('site_config').select('valor').eq('chave', 'prod_texto_fixo').maybeSingle(),
-        P.carregarPlanetaHoras()
+        P.carregarPlanetaHoras(),
+        C.from('site_config').select('valor').eq('chave', 'prod_texto_fixo_curto').maybeSingle()
       ]).then(function (r) {
         if (r[0].error || r[1].error || r[2].error) throw new Error('prod');
         series = r[0].data || []; videos = r[1].data || []; cortes = r[2].data || [];
         try { localStorage.setItem('fda_cad_g_prod', JSON.stringify({ s: series, v: videos, c: cortes })); } catch (e) { /* sem armazenamento */ }
         var mudou = JSON.stringify([series, videos, cortes]) !== antes;
         if (r[4] && r[4].data && typeof r[4].data.valor === 'string') TEXTO_FIXO = r[4].data.valor;
+        if (r[6] && r[6].data && typeof r[6].data.valor === 'string') TEXTO_FIXO_CURTO = r[6].data.valor;
         try { var salvo = r[3] && r[3].data && r[3].data.valor ? JSON.parse(r[3].data.valor) : null; if (salvo && isFinite(salvo.lat) && isFinite(salvo.lon) && isFinite(salvo.fuso)) LOCAL_HORAS = { nome: String(salvo.nome || 'outro lugar'), lat: +salvo.lat, lon: +salvo.lon, fuso: +salvo.fuso }; } catch (e) { /* fica em Jacareí */ }
         return mudou;
       });
@@ -985,7 +988,7 @@ window.ProducaoCaderno = function (ctx) {
       var data = { get value() { return v.data_postar || ''; } }; /* a data de membros e a de público agora são as da barra de etapas; aqui só leem o vídeo */
       var link = el('input', { type: 'url', placeholder: 'https://youtu.be/...' }); link.value = v.link_youtube || '';
       var roteiro = el('textarea', { rows: '12', placeholder: 'Roteiro do vídeo' }); roteiro.value = v.roteiro || ''; roteiro.style.minHeight = '220px';
-      var texto = el('textarea', { rows: '10', placeholder: curto ? 'Texto que vai junto com o vídeo: descrição e hashtags' : 'Texto que vai junto com o vídeo: descrição, capítulos e hashtags, do jeito que vai para o YouTube' }); texto.value = v.texto_postagem || (curto ? '\n\n' + String(TEXTO_FIXO || '').replace(/\s+$/, '') : fimDescricao()); /* vídeo sem texto ainda já nasce com a linha e a palavra Capítulos */
+      var texto = el('textarea', { rows: '10', placeholder: curto ? 'Texto que vai junto com o vídeo: descrição e hashtags' : 'Texto que vai junto com o vídeo: descrição, capítulos e hashtags, do jeito que vai para o YouTube' }); texto.value = v.texto_postagem || (curto ? '\n\n' + String(TEXTO_FIXO_CURTO || '').replace(/\s+$/, '') : fimDescricao()); /* vídeo sem texto ainda já nasce com a linha e a palavra Capítulos */
       var tags = el('textarea', { rows: '3', placeholder: 'tag1, tag2, tag3' }); tags.value = v.tags || '';
       var cardsTxt = el('textarea', { rows: '4', placeholder: 'Um card por linha, no máximo 5, assim: 03:45:12 Título do vídeo do card' }); cardsTxt.value = v.cards || '';
       var cardsLista = el('div', {});

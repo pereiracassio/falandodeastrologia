@@ -275,15 +275,16 @@
       return cartao;
     }
 
-    function cartaoTextoFixo() {
-      var cartao = el('div', { class: 'portal-cartao' }, [el('h2', { text: 'Texto fixo dos vídeos' })]);
+    function cartaoTextoFixo(chave, titulo, padrao) {
+      chave = chave || 'prod_texto_fixo';
+      var cartao = el('div', { class: 'portal-cartao' }, [el('h2', { text: titulo || 'Texto fixo dos vídeos' })]);
       var area = el('textarea', { rows: '10' }), msg = el('p', { class: 'portal-msg' }), salvo = false, t = null;
-      area.value = TEXTO_FIXO_PADRAO;
-      C.from('site_config').select('valor').eq('chave', 'prod_texto_fixo').maybeSingle().then(function (r) { if (r.data && typeof r.data.valor === 'string') area.value = r.data.valor; });
+      area.value = padrao == null ? TEXTO_FIXO_PADRAO : padrao;
+      C.from('site_config').select('valor').eq('chave', chave).maybeSingle().then(function (r) { if (r.data && typeof r.data.valor === 'string') area.value = r.data.valor; });
       area.addEventListener('input', function () {
         P.mensagem(msg, 'Digitando...'); clearTimeout(t);
         t = setTimeout(function () {
-          C.from('site_config').upsert({ chave: 'prod_texto_fixo', valor: area.value, atualizado_em: new Date().toISOString() }, { onConflict: 'chave' }).then(function (r) { P.mensagem(msg, r.error ? 'Não salvou.' : 'Salvo.', r.error ? 'erro' : 'ok'); });
+          C.from('site_config').upsert({ chave: chave, valor: area.value, atualizado_em: new Date().toISOString() }, { onConflict: 'chave' }).then(function (r) { P.mensagem(msg, r.error ? 'Não salvou.' : 'Salvo.', r.error ? 'erro' : 'ok'); });
         }, 1200);
       });
       cartao.appendChild(area); cartao.appendChild(msg);
@@ -700,7 +701,7 @@
           ['personalizacao', 'Personalização', [cartaoPersonalizacao()]],
           ['agenda', 'Agenda', [cartaoAgendas()]],
           ['horas', 'Horas', [cartaoLugar()]],
-          ['producao', 'Produção', [cartaoPlanetaProducao(), cartaoTextoFixo()]],
+          ['producao', 'Produção', [cartaoPlanetaProducao(), cartaoTextoFixo(), cartaoTextoFixo('prod_texto_fixo_curto', 'Texto fixo dos vídeos curtos', '')]],
           ['financeiro', 'Financeiro', [cartaoAreas, cartaoServicos]],
           ['conta', 'Conta', [conexaoDrive, window.hellenicPonte.cartao(), P.avisos.cartao('admin'), el('div', { class: 'portal-cartao', style: 'display:flex;flex-direction:column;align-items:center;gap:14px' }, [trocar, areaSenha, saindo])]]
         ];
