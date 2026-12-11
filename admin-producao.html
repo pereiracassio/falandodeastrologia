@@ -1315,9 +1315,7 @@
       cartao.appendChild(campo('Tags', tags, function () { return tags.value.trim(); }));
       var cCards = campo('Cards', cardsTxt); cCards.firstChild.classList.add('rotulo-ocre');
       cCards.firstChild.appendChild(el('span', { text: ' (um por linha, no máximo 5)', style: 'font-family:var(--fonte-mao);font-size:12px;opacity:.7;color:var(--preto-tinta,#16233F);text-transform:none;letter-spacing:0' }));
-      cartao.appendChild(cCards);
-      cartao.appendChild(avisoCards);
-      cartao.appendChild(cardsLista);
+      if (!curto) { cartao.appendChild(cCards); cartao.appendChild(avisoCards); cartao.appendChild(cardsLista); } /* vídeo curto não tem cards */
       /* o YouTube aceita no máximo 5 cards: o que passar disso é cortado */
       function limitarCards() {
         var vistas = 0, corte = false, linhas = cardsTxt.value.split('\n').filter(function (l) {
