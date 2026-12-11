@@ -9,7 +9,10 @@ window.ProducaoCaderno = function (ctx) {
     var MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
     var ETAPAS = [['roteiro_ok', 'Roteiro'], ['gravado', 'Gravação'], ['editado', 'E. grossa'], ['edicao_fina', 'E. fina'], ['capa', 'Capa'], ['seo_ok', 'SEO'], ['no_ar', 'Membros'], ['publico_ok', 'Público'], ['cortes_feitos', 'Cortes'], ['blog_ok', 'Blog']];
     /* Público só existe no vídeo marcado como público; Capa se marca sozinha (tem foto = feita) */
-    function etapasDoVideo(v) { return ETAPAS.filter(function (e) { return e[0] !== 'publico_ok' || (v.acesso || 'publico') !== 'membros'; }); }
+    /* vídeo curto: roteiro, gravação, edição, capa, SEO e onde foi postado (YouTube Shorts, Instagram, TikTok) */
+    var ETAPAS_CURTO = [['roteiro_ok', 'Roteiro'], ['gravado', 'Gravação'], ['editado', 'Edição'], ['capa', 'Capa'], ['seo_ok', 'SEO'], ['shorts', 'YouTube Shorts'], ['instagram', 'Instagram'], ['tiktok', 'TikTok']];
+    var etapasLista = function (v) { return curtoDe(v) ? ETAPAS_CURTO : ETAPAS; };
+    function etapasDoVideo(v) { if (curtoDe(v)) return ETAPAS_CURTO; return ETAPAS.filter(function (e) { return e[0] !== 'publico_ok' || (v.acesso || 'publico') !== 'membros'; }); }
     /* Público se marca sozinho: já está para os membros (link do YouTube) e chegou o dia marcado para ficar público */
     function etapaDoVideoFeita(v, k) { return k === 'capa' ? !!v.capa_url : k === 'publico_ok' ? !!(v.no_ar && v.data_publico && v.data_publico <= iso(new Date())) : !!v[k]; }
     /* a linha que separa a descrição dos capítulos no YouTube: 51 traços longos, do tamanho certinho da descrição */
@@ -425,7 +428,7 @@ window.ProducaoCaderno = function (ctx) {
       if (vazio(v.titulo) || /^Vídeo \d+$/.test(String(v.titulo).trim())) falta.push('título');
       if (vazio(v.capa_texto)) falta.push('texto da capa');
       if (!v.numero) falta.push('número na série');
-      if (!v.data_postar) falta.push('data para membros');
+      if (!v.data_postar && !curtoDe(v)) falta.push('data para membros');
       if (!temRoteiro) falta.push('roteiro');
       if (!corpo) falta.push('texto que vai junto');
       if (vazio(v.tags)) falta.push('tags');
@@ -488,7 +491,7 @@ window.ProducaoCaderno = function (ctx) {
     }
     function chipsDaEtapa(v, aoMudar, aoSairData, comDatas) {
       /* uma barra só dividida em passos: o passo marcado fica azul, com o nome vazado; acima de cada etapa, a data (opcional) */
-      var lista = comDatas ? ETAPAS.slice() : etapasDoVideo(v); /* na barra com datas o passo Público sempre existe: nos vídeos de membros só fica escondido */
+      var lista = comDatas ? etapasLista(v).slice() : etapasDoVideo(v); /* na barra com datas o passo Público sempre existe: nos vídeos de membros só fica escondido */
       var botoes = lista.map(function (et) {
         var b = chip(et[1], etapaDoVideoFeita(v, et[0]), function () {
           if (et[0] === 'capa' || et[0] === 'no_ar' || et[0] === 'publico_ok') return; /* se marcam sozinhas: Capa (tem foto), Membros (tem o link do YouTube) e Público (chegou a data de ficar público) */
@@ -499,9 +502,10 @@ window.ProducaoCaderno = function (ctx) {
       });
       if (!comDatas) return el('div', { class: 'prod-seg' }, botoes); /* as datas só aparecem dentro do vídeo; nas listas e no To do, não */
       /* as datas que já existiam são as mesmas, só mudaram de lugar: gravado = data_gravar, membros = data_postar, público = data_publico, cortes = data_cortes, blog = data_blog */
-      var atual = Object.assign({}, v.datas_etapas);
+      var curtoV = curtoDe(v), atual = Object.assign({}, v.datas_etapas);
       if (v.data_gravar) atual.gravado = v.data_gravar; if (v.data_postar) atual.no_ar = v.data_postar; if (v.data_publico) atual.publico_ok = v.data_publico; if (v.data_cortes) atual.cortes_feitos = v.data_cortes; if (v.data_blog) atual.blog_ok = v.data_blog;
       var barraDatas = P.barraComDatas(botoes, lista.map(function (x) { return x[0]; }), atual, function (o) {
+        if (curtoV) { var rc = Object.assign({}, o); delete rc.gravado; gravar('prod_videos', videos, v, { datas_etapas: rc, data_gravar: o.gravado || null }); return; }
         var rest = Object.assign({}, o); ['gravado', 'no_ar', 'publico_ok', 'cortes_feitos', 'blog_ok'].forEach(function (k) { delete rest[k]; });
         gravar('prod_videos', videos, v, { datas_etapas: rest, data_gravar: o.gravado || null, data_postar: o.no_ar || null, data_publico: o.publico_ok || null, data_cortes: o.cortes_feitos || null, data_blog: o.blog_ok || null });
       }, aoSairData);
@@ -534,7 +538,7 @@ window.ProducaoCaderno = function (ctx) {
       return 'rgb(' + de.map(function (c, k) { return Math.round(c + (para[k] - c) * t); }).join(',') + ')';
     }
     /* vídeo público: termina no dia em que fica público; só para membros: no dia em que fica disponível para os membros */
-    function fimDoVideo(v) { return (rotuloAcesso(v) === 'público' && v.data_publico) || v.data_postar || null; }
+    function fimDoVideo(v) { if (curtoDe(v)) { var dd = Object.keys(v.datas_etapas || {}).map(function (k) { return v.datas_etapas[k]; }).concat(v.data_gravar || []).filter(Boolean).sort(); return dd.length ? dd[dd.length - 1] : null; } return (rotuloAcesso(v) === 'público' && v.data_publico) || v.data_postar || null; }
     function cortePostado(c) { return !!(c.shorts && c.instagram && c.tiktok); }
     /* a barra do tempo é a mesma em todo lugar: "62% [barra] 12/23 dias" (a barra fica sempre, mesmo com o item pronto) */
     function barraTempo(criado, fimISO, pronto) {
@@ -656,10 +660,11 @@ window.ProducaoCaderno = function (ctx) {
       area.appendChild(cartao);
       var itens = [];
       videos.forEach(function (v) {
-        if (v.no_ar) return;
-        var feitas = ETAPAS.filter(function (e) { return v[e[0]]; }).length, fim = fimDoVideo(v);
+        var curtoPronto = curtoDe(v) && v.shorts && v.instagram && v.tiktok;
+        if (curtoDe(v) ? curtoPronto : v.no_ar) return;
+        var EL = etapasLista(v), feitas = EL.filter(function (e) { return etapaDoVideoFeita(v, e[0]); }).length, fim = fimDoVideo(v);
         if (!fim) return; /* entra tudo que tem data, tenha etapa marcada ou não */
-        itens.push({ video: v, data: fim, pct: Math.floor(feitas * 100 / ETAPAS.length), rotulo: feitas + '/' + ETAPAS.length, nome: (v.numero ? v.numero + '. ' : '') + (v.titulo || 'sem título'), sub: (serieDe(v) ? serieDe(v).nome : 'Vídeo solto'), tempo: tempoProx(v.criado_em, fim),
+        itens.push({ video: v, data: fim, pct: Math.floor(feitas * 100 / EL.length), rotulo: feitas + '/' + EL.length, nome: (v.numero ? v.numero + '. ' : '') + (v.titulo || 'sem título'), sub: (serieDe(v) ? serieDe(v).nome : 'Vídeo solto'), tempo: tempoProx(v.criado_em, fim),
           abrir: function () { irPara('series', v.serie_id || 'soltos', v.id); } });
       });
       cortes.forEach(function (c) {
@@ -1003,12 +1008,12 @@ window.ProducaoCaderno = function (ctx) {
       /* tudo na MESMA linha: público/membros, disponível para membros, fica público em e as duas datas limite (opcionais; sem data o vídeo fica no fim do To Do).
          No celular quebra em duas: as três primeiras em cima, as datas limite embaixo. O horário de Júpiter vem depois. */
       var linhaGrupo = function (filhos) { return el('div', { style: 'display:flex;flex-wrap:wrap;gap:0 16px;align-items:flex-start' }, filhos); };
-      cartao.appendChild(el('div', { style: 'display:flex;flex-wrap:wrap;gap:0 28px;align-items:flex-start;margin:0 0 6px' }, [
+      if (!curto) cartao.appendChild(el('div', { style: 'display:flex;flex-wrap:wrap;gap:0 28px;align-items:flex-start;margin:0 0 6px' }, [
         linhaGrupo([
           campo('Vídeo público ou de membros', escolhaAcesso(v.acesso, function (a) { v.acesso = a; gravar('prod_videos', videos, v, { acesso: a }).then(function (r) { if (!r.error) { avisoFlutuante('Salvo'); clearTimeout(tempoSalvar); salvarSozinho(); aoTrocarAcesso(); } }); })),
         ]),
       ]));
-      cartao.appendChild(jupV);
+      if (!curto) cartao.appendChild(jupV);
       var capaUrl = v.capa_url || '', capaNova = null;
       var previa = el('img', { alt: '', style: 'display:none;width:100%;max-width:420px;height:auto;margin:0 0 10px;border:1px solid var(--azul-egipcio-claro,#1F5FA3)' });
       var escolher = el('input', { type: 'file', accept: 'image/*', style: 'display:none' });
