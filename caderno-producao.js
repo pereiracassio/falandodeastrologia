@@ -996,8 +996,10 @@ window.ProducaoCaderno = function (ctx) {
       numero.setAttribute('max', '99'); temporada.setAttribute('max', '99'); link.placeholder = 'Colar o link';
       cartao.appendChild(fila([0.45, 0.45, 2], [campo('T', temporada), campo('N', numero), campo('Link', link)], true));
       /* horário de Júpiter é para o dia em que o vídeo fica PÚBLICO; vídeo só de membros (ou sem data pública) usa a data dos membros */
-      function dataDeJupiter() { return (rotuloAcesso(v) === 'público' && dataPublico.value) || data.value; }
-      var jupV = el('span', { class: 'prod-jup', text: textoJupiter((rotuloAcesso(v) === 'público' && v.data_publico) || v.data_postar, v) });
+      /* vídeo curto: o horário do planeta é para o dia em que ele é postado (a primeira data entre YouTube Shorts, Instagram e TikTok) */
+      function dataCurtoPostar() { var d = v.datas_etapas || {}; return d.shorts || d.instagram || d.tiktok || fimDoVideo(v) || ''; }
+      function dataDeJupiter() { if (curto) return dataCurtoPostar(); return (rotuloAcesso(v) === 'público' && dataPublico.value) || data.value; }
+      var jupV = el('span', { class: 'prod-jup', text: textoJupiter(curto ? dataCurtoPostar() : (rotuloAcesso(v) === 'público' && v.data_publico) || v.data_postar, v) });
       function atualizarJupiter() { jupV.textContent = textoJupiter(dataDeJupiter(), v); pintarJupFim(); }
       function aoTrocarAcesso() { /* Público/Membros: troca SÓ o que depende disso (o passo Público da barra, o prazo, o horário); a tela não é refeita */
         ajustarPublico(v); atualizarJupiter();
@@ -1013,7 +1015,7 @@ window.ProducaoCaderno = function (ctx) {
           campo('Vídeo público ou de membros', escolhaAcesso(v.acesso, function (a) { v.acesso = a; gravar('prod_videos', videos, v, { acesso: a }).then(function (r) { if (!r.error) { avisoFlutuante('Salvo'); clearTimeout(tempoSalvar); salvarSozinho(); aoTrocarAcesso(); } }); })),
         ]),
       ]));
-      if (!curto) cartao.appendChild(jupV);
+      cartao.appendChild(jupV);
       var capaUrl = v.capa_url || '', capaNova = null;
       var previa = el('img', { alt: '', style: 'display:none;width:100%;max-width:420px;height:auto;margin:0 0 10px;border:1px solid var(--azul-egipcio-claro,#1F5FA3)' });
       var escolher = el('input', { type: 'file', accept: 'image/*', style: 'display:none' });
