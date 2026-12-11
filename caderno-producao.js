@@ -593,7 +593,7 @@ window.ProducaoCaderno = function (ctx) {
       var oculto = el('div'), nivel;
       if (aba === 'hoje') { telaHoje(esq); telaSeries(dir); ctx.rotulos('próximos', 'séries'); return; }
       if (videoAberto && achar(videos, videoAberto)) {
-        var v = achar(videos, videoAberto), emCorte = abaVideoDe === v.id && (abaVideo === 'corte' || abaVideo === 'cortes');
+        var v = achar(videos, videoAberto), emCorte = !curtoDe(v) && abaVideoDe === v.id && (abaVideo === 'corte' || abaVideo === 'cortes');
         if (!emCorte) { abaVideo = 'video'; abaVideoDe = v.id; }
         telaVideo(oculto, v);
         if (!nos) return;
@@ -974,7 +974,7 @@ window.ProducaoCaderno = function (ctx) {
       /* o vídeo tem DUAS páginas: informações (título, capa, link, etapas) à esquerda e roteiro, texto, tags e cards à direita; os CORTES são outro nível (vira a página): lista à esquerda, o corte aberto à direita */
       function irParaCortes() { salvarEIr(function () { var u = cortesDe(v.id).slice(-1)[0]; if (u && !cortesDe(v.id).some(function (x) { return x.id === corteAberto; })) corteAberto = u.id; abaVideo = 'corte'; abaVideoDe = v.id; ctx.entrar(tela, 'p1'); }); }
       var botoesCortesN = [];
-      var botaoCortes = function () { var b = botao('Cortes (' + cortesDe(v.id).length + ') ›', irParaCortes); botoesCortesN.push(b); return el('div', { class: 'portal-acoes', style: 'margin:0 0 8px' }, [b]); };
+      var botaoCortes = function () { if (curto) return document.createComment(''); /* vídeo curto não tem cortes */ var b = botao('Cortes (' + cortesDe(v.id).length + ') ›', irParaCortes); botoesCortesN.push(b); return el('div', { class: 'portal-acoes', style: 'margin:0 0 8px' }, [b]); };
       cartao.appendChild(botaoCortes());
       area.appendChild(cartao);
 
@@ -1101,7 +1101,6 @@ window.ProducaoCaderno = function (ctx) {
         }, false)]));
         areaBlocos.appendChild(caixaBloco('Conclusão', rb.conclusao, 'O que vai na conclusão', function (x) { rb.conclusao = x; }));
       }
-      var roteiroDestino = curto ? el('div', {}) : cartao; /* vídeo curto: o roteiro (igual ao do vídeo longo) vai para dentro do editor do vídeo curto */
       var linkRoteiro = el('div', { class: 'portal-acoes', style: 'margin:0 0 8px' }, [botao('Gravar com o roteiro (tela cheia)', function () {
         modoGravacao(titulo.value, usaBlocos ? itensBlocos() : [{ nome: '', texto: roteiro.value }]);
       }, false)]);
@@ -1110,16 +1109,16 @@ window.ProducaoCaderno = function (ctx) {
         if (!usaBlocos) return roteiro.value.trim();
         return itensBlocos().filter(function (i) { return i.texto.trim(); }).map(function (i) { return i.nome + '\n' + i.texto.trim(); }).join('\n\n');
       };
-      if (usaBlocos) { var rotRot = rotuloCopiavel('Roteiro', roteiroTodo); rotRot.classList.add('rotulo-ocre'); roteiroDestino.appendChild(rotRot); montarBlocos(); roteiroDestino.appendChild(areaBlocos); }
-      else { var cRot = campo('Roteiro', roteiro, roteiroTodo); cRot.firstChild.classList.add('rotulo-ocre'); roteiroDestino.appendChild(cRot); }
+      if (usaBlocos) { var rotRot = rotuloCopiavel('Roteiro', roteiroTodo); rotRot.classList.add('rotulo-ocre'); cartao.appendChild(rotRot); montarBlocos(); cartao.appendChild(areaBlocos); }
+      else { var cRot = campo('Roteiro', roteiro, roteiroTodo); cRot.firstChild.classList.add('rotulo-ocre'); cartao.appendChild(cRot); }
       /* o roteiro só vira "pronto" quando você disser que terminou (às vezes ainda está sendo escrito) */
       var copiarRoteiro = P.botaoApagar('Copiar');
       copiarRoteiro.addEventListener('click', function () {
         var txt = roteiroTodo(); if (!txt) return;
         copiarTexto(txt).then(function () { avisoFlutuante('Roteiro copiado'); }, function () { avisoFlutuante('Não consegui copiar', true); });
       });
-      roteiroDestino.appendChild(el('div', { class: 'prod-chips', style: 'margin:0 0 10px;align-items:center;gap:18px' }, [chip('Terminei o roteiro', !!v.roteiro_ok, function () { marcarEtapa(v, 'roteiro_ok', !v.roteiro_ok); }, { 'data-video': v.id, 'data-etapa': 'roteiro_ok' }), copiarRoteiro]));
-      roteiroDestino.appendChild(linkRoteiro);
+      cartao.appendChild(el('div', { class: 'prod-chips', style: 'margin:0 0 10px;align-items:center;gap:18px' }, [chip('Terminei o roteiro', !!v.roteiro_ok, function () { marcarEtapa(v, 'roteiro_ok', !v.roteiro_ok); }, { 'data-video': v.id, 'data-etapa': 'roteiro_ok' }), copiarRoteiro]));
+      cartao.appendChild(linkRoteiro);
       cartao.appendChild(campo('Texto que vai junto', texto, function () { return texto.value; }));
       /* nos capítulos (depois da palavra "Capítulos"), uma linha "2:28 1" vira "02:28 Título do bloco 1" NA HORA, sem sair do campo.
          Só espera quando o número poderia continuar (10 ou mais blocos: o "1" pode ser o começo de "12"); aí vale ao dar Enter ou ao sair do campo. */
@@ -1450,7 +1449,6 @@ window.ProducaoCaderno = function (ctx) {
           barraTempo(c.criado_em, c.data, cortePostado(c)),
           el('div', { class: 'prod-linha', style: 'border:0;padding:0 0 10px' }, [chipsDoCorte(c, true)]),
           faltaSeoCorte,
-          curto ? roteiroDestino : null,
           caixaFotosC,
           campo('Texto', tx, function () { return tx.value; }),
           campo('Tags', tg, function () { return tg.value.trim(); }),
