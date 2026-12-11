@@ -660,7 +660,7 @@ window.ProducaoCaderno = function (ctx) {
       area.appendChild(cartao);
       var itens = [];
       videos.forEach(function (v) {
-        var curtoPronto = curtoDe(v) && v.shorts && v.instagram && v.tiktok && v.blog_ok;
+        var curtoPronto = curtoDe(v) && v.shorts && v.instagram && v.tiktok; /* o blog fica na Fila do blog, como no vídeo longo */
         if (curtoDe(v) ? curtoPronto : v.no_ar) return;
         var EL = etapasLista(v), feitas = EL.filter(function (e) { return etapaDoVideoFeita(v, e[0]); }).length, fim = fimDoVideo(v);
         if (!fim) return; /* entra tudo que tem data, tenha etapa marcada ou não */
@@ -693,7 +693,7 @@ window.ProducaoCaderno = function (ctx) {
       });
 
       /* fila do blog: já foi ao ar e ainda não virou postagem */
-      var fila = videos.filter(function (v) { return v.no_ar && !v.blog_ok; });
+      var fila = videos.filter(function (v) { return (v.no_ar || (curtoDe(v) && v.shorts && v.instagram && v.tiktok)) && !v.blog_ok; });
       cartao.appendChild(el('hr', { class: 'prod-divisa' }));
       cartao.appendChild(el('p', { class: 'prod-grupo', text: 'Fila do blog' }));
       var vazioFila = el('p', { class: 'prod-vazio', text: 'Nada esperando para virar postagem.' }); vazioFila.style.display = fila.length ? 'none' : ''; cartao.appendChild(vazioFila);
@@ -996,8 +996,8 @@ window.ProducaoCaderno = function (ctx) {
       numero.setAttribute('max', '99'); temporada.setAttribute('max', '99'); link.placeholder = 'Colar o link';
       cartao.appendChild(fila([0.45, 0.45, 2], [campo('T', temporada), campo('N', numero), campo('Link', link)], true));
       /* horário de Júpiter é para o dia em que o vídeo fica PÚBLICO; vídeo só de membros (ou sem data pública) usa a data dos membros */
-      /* vídeo curto: o horário do planeta é para o dia em que ele é postado (a primeira data entre YouTube Shorts, Instagram e TikTok) */
-      function dataCurtoPostar() { var d = v.datas_etapas || {}; return d.shorts || d.instagram || d.tiktok || fimDoVideo(v) || ''; }
+      /* vídeo curto: o horário do planeta é para o dia do Instagram ou do TikTok (a que tiver data primeiro) */
+      function dataCurtoPostar() { var d = v.datas_etapas || {}, l = [d.instagram, d.tiktok].filter(Boolean).sort(); return l[0] || d.shorts || fimDoVideo(v) || ''; }
       function dataDeJupiter() { if (curto) return dataCurtoPostar(); return (rotuloAcesso(v) === 'público' && dataPublico.value) || data.value; }
       var jupV = el('span', { class: 'prod-jup', text: textoJupiter(curto ? dataCurtoPostar() : (rotuloAcesso(v) === 'público' && v.data_publico) || v.data_postar, v) });
       function atualizarJupiter() { jupV.textContent = textoJupiter(dataDeJupiter(), v); pintarJupFim(); }
