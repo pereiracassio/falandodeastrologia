@@ -544,8 +544,8 @@
       if (!corpo) falta.push('texto que vai junto');
       if (vazio(v.tags)) falta.push('tags');
       /* capítulos de verdade (só existem depois da edição): Início, pelo menos um capítulo no meio (que dê corte) e Conclusão. Só o "00:00 Início" não basta. */
-      var cap = capitulosDoTexto(t);
-      if (!cap.meio || !cap.conclusao) falta.push('capítulos');
+      if (!curtoDe(v)) { var cap = capitulosDoTexto(t);
+      if (!cap.meio || !cap.conclusao) falta.push('capítulos'); } /* vídeo curto não tem capítulos */
       return falta;
     }
     function capitulosDoTexto(texto) {
@@ -737,8 +737,8 @@
       var v = achar(videos, c.video_id);
       var linha = el('div', { class: 'prod-linha', style: v ? 'cursor:pointer' : '' }, [
         el('div', {}, [
-          el('span', { class: 'prod-titulo', text: c.titulo || (curtoDe(v) ? 'Vídeo curto sem título' : 'Corte sem título') }),
-          el('span', { class: 'prod-sub', text: (mostrarData ? comDia(c.data) : '') + (v && !curtoDe(v) ? (mostrarData ? ' · ' : '') + nomeVideo(v) : '') }),
+          el('span', { class: 'prod-titulo', text: c.titulo || 'Corte sem título' }),
+          el('span', { class: 'prod-sub', text: (mostrarData ? comDia(c.data) + ' · ' : '') + (v ? nomeVideo(v) : '') }),
           c.data ? el('span', { class: 'prod-jup', style: 'margin:2px 0 0', text: textoJupiter(c.data, c) }) : null,
           barraTempo(c.criado_em, c.data, cortePostado(c))
         ]),
@@ -773,7 +773,7 @@
       area.appendChild(cartao);
       var itens = [];
       videos.forEach(function (v) {
-        if (v.no_ar || curtoDe(v)) return; /* vídeo curto aparece pelo corte dele */
+        if (v.no_ar) return;
         var feitas = ETAPAS.filter(function (e) { return v[e[0]]; }).length, fim = fimDoVideo(v);
         if (!fim) return; /* entra tudo que tem data, tenha etapa marcada ou não */
         itens.push({ video: v, data: fim, pct: Math.floor(feitas * 100 / ETAPAS.length), rotulo: feitas + '/' + ETAPAS.length, nome: (v.numero ? v.numero + '. ' : '') + (v.titulo || 'sem título'), sub: (serieDe(v) ? serieDe(v).nome : 'Vídeo solto'), tempo: tempoProx(v.criado_em, fim),
@@ -783,7 +783,7 @@
         if (!cortePendente(c)) return;
         var v = achar(videos, c.video_id), feitas = ETAPAS_CORTE.filter(function (e) { return c[e[0]]; }).length;
         if (!v || !c.data) return;
-        itens.push({ corte: c, data: c.data, pct: Math.floor(feitas * 100 / ETAPAS_CORTE.length), rotulo: feitas + '/' + ETAPAS_CORTE.length, nome: c.titulo || (curtoDe(v) ? 'Vídeo curto sem título' : 'Corte sem título'), sub: curtoDe(v) ? 'vídeo curto · ' + serieDe(v).nome : 'corte · ' + nomeVideo(v), tempo: tempoProx(c.criado_em, c.data),
+        itens.push({ corte: c, data: c.data, pct: Math.floor(feitas * 100 / ETAPAS_CORTE.length), rotulo: feitas + '/' + ETAPAS_CORTE.length, nome: c.titulo || 'Corte sem título', sub: 'corte · ' + nomeVideo(v), tempo: tempoProx(c.criado_em, c.data),
           abrir: function () { corteAberto = c.id; abaVideo = 'corte'; abaVideoDe = v.id; irPara('series', v.serie_id || 'soltos', v.id); } });
       });
       itens.sort(function (x, y) {
@@ -952,8 +952,6 @@
       var linhasVideos = {};
       var temporadaVista = null, haTemporadas = Object.keys(temporadasDaSerie).length > 1;
       function montarLinhaVideo(v) {
-        var c0 = curtos ? cortesDe(v.id)[0] : null;
-        if (c0) { var lc = linhaCorte(c0, true); lc.atualizar = function () {}; linhasVideos[v.id] = lc; return lc; } /* vídeo curto: a linha é a do corte, sem a palavra corte */
         var nc = cortesDe(v.id).length;
         var miniatura = v.capa_url ? el('img', { class: 'prod-mini', src: v.capa_url, alt: '' }) : null;
         var dataSp = el('span', { class: 'prod-data' }), infoSp = el('span', { class: 'prod-info' });
@@ -969,7 +967,7 @@
         ]);
         linha.atualizar = function () { /* só os textos que dependem da data; a linha não é refeita */
           dataSp.textContent = comDia(v.data_postar);
-          infoSp.textContent = ' · ' + rotuloAcesso(v) + (v.data_publico && rotuloAcesso(v) === 'público' ? ' (público em ' + comDia(v.data_publico) + ')' : '') + ' · ' + nc + (nc === 1 ? ' corte' : ' cortes');
+          infoSp.textContent = ' · ' + rotuloAcesso(v) + (v.data_publico && rotuloAcesso(v) === 'público' ? ' (público em ' + comDia(v.data_publico) + ')' : '') + (curtos ? '' : ' · ' + nc + (nc === 1 ? ' corte' : ' cortes'));
           var novo = barraTempo(v.criado_em, fimDoVideo(v), v.no_ar);
           if (tempoNo && novo) { tempoNo.replaceWith(novo); tempoNo = novo; }
         };
@@ -991,14 +989,10 @@
       /* o botão fica depois do último vídeo; o novo já vem com o número seguinte e a data uma semana depois do último */
       vc.appendChild(el('div', { class: 'prod-acoes-topo', style: 'margin-top:14px' }, [
         curtos ? botao('Novo vídeo curto', function () {
-          var prox = lista.reduce(function (m, v) { return Math.max(m, v.numero || 0); }, 0) + 1, titNovo = 'Vídeo curto ' + prox;
-          C.from('prod_videos').insert({ serie_id: s.id, numero: prox, temporada: 1, titulo: titNovo, acesso: 'publico' }).select('*').single().then(function (r) {
+          var prox = lista.reduce(function (m, v) { return Math.max(m, v.numero || 0); }, 0) + 1;
+          C.from('prod_videos').insert({ serie_id: s.id, numero: prox, temporada: 1, titulo: 'Vídeo curto ' + prox, acesso: s.acesso || 'publico' }).select('*').single().then(function (r) {
             if (r.error) { P.mensagem(msg, P.traduzErro(r.error.message), 'erro'); return; }
-            var novoV = r.data; videos.push(novoV);
-            C.from('prod_cortes').insert({ video_id: novoV.id, ordem: 1, titulo: titNovo }).select('*').single().then(function (r2) {
-              if (r2.error) { P.mensagem(msg, P.traduzErro(r2.error.message), 'erro'); return; }
-              cortes.push(r2.data); corteAberto = r2.data.id; abaVideo = 'corte'; abaVideoDe = novoV.id; irPara('series', serieAberta, novoV.id);
-            });
+            videos.push(r.data); irPara('series', serieAberta, r.data.id);
           });
         }, false) : botao('Novo vídeo', function () {
           var prox = lista.filter(function (v) { return (v.temporada || 1) === temporadaAtual; }).reduce(function (m, v) { return Math.max(m, v.numero || 0); }, 0) + 1;
@@ -1057,14 +1051,14 @@
       var abaAtual = abaVideoDe === v.id ? abaVideo : 'video';
       var botVideo = el('button', { type: 'button', role: 'tab', class: 'portal-aba', text: nomeCurto((v.numero ? v.numero + ' ' : '') + (v.titulo || 'Vídeo')) });
       var botCortes = el('button', { type: 'button', role: 'tab', class: 'portal-aba', text: 'Cortes' });
-      var botCorte = el('button', { type: 'button', role: 'tab', class: 'portal-aba', text: curto ? 'Vídeo curto' : 'Corte' });
-      if (curto) { botVideo.style.display = botCortes.style.display = 'none'; }
-      botCorte.style.display = cortesDe(v.id).length ? '' : 'none';
-      function nomeDoCorteAberto() { var c = cortesDe(v.id).filter(function (x) { return x.id === corteAberto; })[0] || cortesDe(v.id).slice(-1)[0]; return c ? nomeCurto(c.titulo || (curto ? 'Vídeo curto' : 'Corte')) : (curto ? 'Vídeo curto' : 'Corte'); }
+      var botCorte = el('button', { type: 'button', role: 'tab', class: 'portal-aba', text: 'Corte' });
+      if (curto) botCortes.style.display = 'none'; /* vídeo curto: sem cortes */
+      botCorte.style.display = !curto && cortesDe(v.id).length ? '' : 'none';
+      function nomeDoCorteAberto() { var c = cortesDe(v.id).filter(function (x) { return x.id === corteAberto; })[0] || cortesDe(v.id).slice(-1)[0]; return c ? nomeCurto(c.titulo || 'Corte') : 'Corte'; }
       var editores = {}; /* um editor por corte; só o corte aberto aparece, para não editar um em cima do outro */
       function mostrarAbaVideo(qual) {
         var ultimo = cortesDe(v.id).slice(-1)[0];
-        if (curto) qual = 'corte'; /* vídeo curto: só existe o molde do corte */
+        if (curto && qual !== 'video') qual = 'video'; /* vídeo curto: só a tela do vídeo, igual ao vídeo longo */
         if (qual === 'corte' && !ultimo) qual = 'cortes';
         if (qual === 'corte' && !editores[corteAberto]) corteAberto = ultimo.id;
         abaAtual = qual; abaVideo = qual; abaVideoDe = v.id;
@@ -1097,7 +1091,7 @@
       var data = { get value() { return v.data_postar || ''; } }; /* a data de membros e a de público agora são as da barra de etapas; aqui só leem o vídeo */
       var link = el('input', { type: 'url', placeholder: 'https://youtu.be/...' }); link.value = v.link_youtube || '';
       var roteiro = el('textarea', { rows: '12', placeholder: 'Roteiro do vídeo' }); roteiro.value = v.roteiro || ''; roteiro.style.minHeight = '220px';
-      var texto = el('textarea', { rows: '10', placeholder: 'Texto que vai junto com o vídeo: descrição, capítulos e hashtags, do jeito que vai para o YouTube' }); texto.value = v.texto_postagem || fimDescricao(); /* vídeo sem texto ainda já nasce com a linha e a palavra Capítulos */
+      var texto = el('textarea', { rows: '10', placeholder: curto ? 'Texto que vai junto com o vídeo: descrição e hashtags' : 'Texto que vai junto com o vídeo: descrição, capítulos e hashtags, do jeito que vai para o YouTube' }); texto.value = v.texto_postagem || (curto ? '\n\n' + String(TEXTO_FIXO || '').replace(/\s+$/, '') : fimDescricao()); /* vídeo sem texto ainda já nasce com a linha e a palavra Capítulos */
       var tags = el('textarea', { rows: '3', placeholder: 'tag1, tag2, tag3' }); tags.value = v.tags || '';
       var cardsTxt = el('textarea', { rows: '4', placeholder: 'Um card por linha, no máximo 5, assim: 03:45:12 Título do vídeo do card' }); cardsTxt.value = v.cards || '';
       var cardsLista = el('div', {});
@@ -1185,7 +1179,7 @@
         var cpB = P.botaoApagar('Copiar'); cpB.style.flex = 'none';
         cpB.addEventListener('click', function () { var tt = ti.value.trim(); if (!tt) return; copiarTexto(tt).then(function () { avisoFlutuante('Título copiado'); }, function () { avisoFlutuante('Não consegui copiar', true); }); });
         ti.style.flex = '1'; ti.style.minWidth = '0';
-        c.insertBefore(el('div', { style: 'display:flex;align-items:flex-end;gap:14px' }, [ti, cpB]), ta);
+        if (!curto) c.insertBefore(el('div', { style: 'display:flex;align-items:flex-end;gap:14px' }, [ti, cpB]), ta); /* título do bloco só serve para capítulos */
         var tirar = P.botaoApagar('Apagar'); /* detalhe discreto, no fim do bloco */
         var acoes = el('div', { class: 'portal-acoes', style: 'margin:0 0 14px' }, [tirar]);
         it.raiz = el('div', {}, [c, acoes]); it.rot = c.firstChild; it.ta = ta; it.acoes = acoes;
@@ -1233,7 +1227,7 @@
          Só espera quando o número poderia continuar (10 ou mais blocos: o "1" pode ser o começo de "12"); aí vale ao dar Enter ou ao sair do campo. */
       var expandindoCapitulos = false;
       function expandirCapitulos(emEdicao) {
-        if (!usaBlocos || expandindoCapitulos) return;
+        if (curto || !usaBlocos || expandindoCapitulos) return;
         var pos = texto.selectionStart, achou = false, mudou = false, ini = 0, desloc = 0, novoPos = pos, linhaCursor = texto.value.slice(0, pos).split('\n').length - 1;
         var linhas = texto.value.split('\n'), saida = [];
         linhas.forEach(function (l, i) {
@@ -1268,7 +1262,7 @@
         if (texto.value.indexOf(LINHA_DESCRICAO) >= 0) return;
         texto.value = texto.value.replace(/\s+$/, '') + fimDescricao(); texto.dispatchEvent(new Event('input'));
       });
-      cartao.appendChild(el('div', { class: 'portal-acoes', style: 'margin:0 0 14px' }, [botLinha]));
+      if (!curto) cartao.appendChild(el('div', { class: 'portal-acoes', style: 'margin:0 0 14px' }, [botLinha]));
       /* "copiar" em cada linha de capítulo, NA PRÓPRIA LINHA do texto (no fim dela, sem linha nem lista): botões soltos por cima do campo.
          Só mudam de lugar e de texto quando o texto muda; nada é refeito e o campo não é tocado. */
       var capBotoes = [], capCamada = el('div', { style: 'position:absolute;left:0;top:0;right:0;height:0;pointer-events:none' }), capEspelho = null;
@@ -1435,7 +1429,7 @@
       /* cortes */
       var cc = el('div', { class: 'portal-cartao' }, [el('h2', { text: 'Cortes' })]);
       area.appendChild(cc);
-      var ce = el('div', { class: 'portal-cartao' }, [el('h2', { text: curto ? 'Vídeo curto' : 'Corte' })]); /* o corte aberto para editar */
+      var ce = el('div', { class: 'portal-cartao' }, [el('h2', { text: 'Corte' })]); /* o corte aberto para editar */
       area.appendChild(ce);
       var lista = cortesDe(v.id);
       var msgC = el('p', { class: 'portal-msg' });
@@ -1497,34 +1491,23 @@
         cortesDe(v.id).filter(function (c) { return !concluido(c) && linhasC[c.id]; }).sort(porData).forEach(function (c) { cc.insertBefore(linhasC[c.id], rotuloConcl || msgC); });
       }
       function montarCorte(c) {
-        var t = el('input', { type: 'text', maxlength: '160', placeholder: curto ? 'Título do vídeo curto' : 'Título ou ideia do corte' }); t.value = c.titulo || '';
+        var t = el('input', { type: 'text', maxlength: '160', placeholder: 'Título ou ideia do corte' }); t.value = c.titulo || '';
         var d = el('input', { type: 'date' }); d.value = c.data || '';
         var tempoT = null; /* o título do corte também salva enquanto se escreve */
-        function gravarTitulo() {
-          var tt = t.value.trim() || null; gravar('prod_cortes', cortes, c, { titulo: tt });
-          if (curto && tt) { titulo.value = tt; gravar('prod_videos', videos, v, { titulo: tt }); } /* o vídeo curto leva o mesmo título */
-        }
-        t.addEventListener('input', function () { clearTimeout(tempoT); tempoT = setTimeout(gravarTitulo, 800); });
-        t.addEventListener('change', gravarTitulo);
+        t.addEventListener('input', function () { clearTimeout(tempoT); tempoT = setTimeout(function () { gravar('prod_cortes', cortes, c, { titulo: t.value.trim() || null }); }, 800); });
+        t.addEventListener('change', function () { gravar('prod_cortes', cortes, c, { titulo: t.value.trim() || null }); });
         d.addEventListener('change', function () { gravar('prod_cortes', cortes, c, { data: d.value || null }); });
-        var tirar = P.botaoApagar(curto ? 'Excluir este vídeo curto' : 'Excluir este corte'); /* discreto, no fim do corte (regra dos botões de apagar) */
+        var tirar = P.botaoApagar('Excluir este corte'); /* discreto, no fim do corte (regra dos botões de apagar) */
         tirar.addEventListener('click', function () {
-          if (!window.confirm(curto ? 'Excluir este vídeo curto? Não dá para desfazer.' : 'Excluir este corte?')) return;
-          if (curto) { /* apagar o vídeo leva o corte junto */
-            C.from('prod_videos').delete().eq('id', v.id).then(function (r) {
-              if (r.error) { P.mensagem(msgC, P.traduzErro(r.error.message), 'erro'); return; }
-              videos = videos.filter(function (x) { return x.id !== v.id; }); cortes = cortes.filter(function (x) { return x.video_id !== v.id; });
-              irPara('series', serieAberta);
-            });
-            return;
-          }
+          if (!window.confirm('Excluir este corte?')) return;
+
           C.from('prod_cortes').delete().eq('id', c.id).then(function (r) {
             if (r.error) { P.mensagem(msgC, P.traduzErro(r.error.message), 'erro'); return; }
             cortes = cortes.filter(function (x) { return x.id !== c.id; }); linhaC.remove(); editor.remove(); delete editores[c.id]; aoMudarCortes();
           });
         });
         /* o corte não tem roteiro, mas tem o texto e as tags do YouTube Shorts; depois das tags, a data e os horários de Júpiter */
-        var tx = el('textarea', { rows: '4', placeholder: curto ? 'Texto do vídeo curto (descrição, legenda)' : 'Texto do corte (descrição, legenda)' }); tx.value = c.texto || '';
+        var tx = el('textarea', { rows: '4', placeholder: 'Texto do corte (descrição, legenda)' }); tx.value = c.texto || '';
         var tg = el('textarea', { rows: '3', placeholder: 'tag1, tag2, tag3' }); tg.value = c.tags || '';
         var tempoC = null;
         function agendarCorte() { clearTimeout(tempoC); tempoC = setTimeout(function () { gravar('prod_cortes', cortes, c, { texto: tx.value, tags: tg.value.trim() || null }); }, 1000); }
@@ -1532,7 +1515,7 @@
            também ao abrir um corte que já estava completo. Marcar o SEO marca Corte e Legenda junto, como sempre. O link do Google Fotos não conta. */
         var faltaSeoCorte = el('p', { class: 'prod-sub', style: 'margin:-4px 0 12px;color:var(--terracota,#A03E25)' });
         function verSeoCorte() {
-          var falta = []; if (!tx.value.trim()) falta.push(curto ? 'texto do vídeo curto' : 'texto do corte'); if (!tg.value.trim()) falta.push('tags do YouTube Shorts');
+          var falta = []; if (!tx.value.trim()) falta.push('texto do corte'); if (!tg.value.trim()) falta.push('tags do YouTube Shorts');
           faltaSeoCorte.textContent = c.seo_ok || !falta.length ? '' : 'Falta para o SEO: ' + falta.join(', ');
           if (c.seo_ok || falta.length) return;
           var campos = { texto: tx.value, tags: tg.value.trim() || null, seo_ok: true };
@@ -1544,7 +1527,7 @@
         tx.addEventListener('input', function () { agendarCorte(); verSeoCorte(); }); tg.addEventListener('input', function () { agendarCorte(); verSeoCorte(); });
         tx.addEventListener('change', verSeoCorte); tg.addEventListener('change', verSeoCorte);
         var jupC = el('div', { style: 'margin:6px 0 4px;color:var(--azul-egipcio-escuro,#1034A6);font-size:16px;line-height:1.5' });
-        var semDataJup = 'Escolha a data do ' + (curto ? 'vídeo curto' : 'corte') + ' para ver os horários.';
+        var semDataJup = 'Escolha a data do corte para ver os horários.';
         var escolhaC = function (i) { gravar('prod_cortes', cortes, c, { hora_jupiter: i }); };
         var planetaC = function (pn) { gravar('prod_cortes', cortes, c, { planeta_hora: pn, hora_jupiter: null }); };
         jupC.__fonteData = function () { return d.value || ''; };
@@ -1552,7 +1535,7 @@
         P.aoTerminarData(d, function () { jupiterEscolha(jupC, d.value, c.hora_jupiter == null ? null : c.hora_jupiter, semDataJup, escolhaC, c, planetaC); });
         /* link do vídeo deste corte no Google Fotos: mesmo campo de link padrão do site */
         var caixaFotosC = el('div', { style: 'margin:0 0 12px;display:flex;align-items:center;gap:14px' });
-        var campoLC = el('input', { type: 'url', 'data-link-abre': '1', placeholder: curto ? 'Colar o link do vídeo no Google Fotos' : 'Colar o link do vídeo deste corte no Google Fotos', style: 'margin:0' });
+        var campoLC = el('input', { type: 'url', 'data-link-abre': '1', placeholder: 'Colar o link do vídeo deste corte no Google Fotos', style: 'margin:0' });
         campoLC.value = P.linkSeguro(c.link_fotos) || '';
         campoLC.addEventListener('change', function () {
           var tl = campoLC.value.trim();
@@ -1575,9 +1558,9 @@
         ce.insertBefore(editor, fimCe); editores[c.id] = editor;
         verSeoCorte();
         /* na lista de cortes: uma linha por corte; tocar abre esse corte */
-        var nomeC = el('span', { class: 'prod-nome', text: c.titulo || (curto ? 'Vídeo curto' : 'Corte') }), dataC = el('span', { class: 'prod-data', style: 'display:block;color:var(--preto-tinta,#16233F)', text: c.data ? deQuando(c) + comDia(c.data) : 'sem data' }); /* data em preto: menos cor, para ler logo que é a data */
+        var nomeC = el('span', { class: 'prod-nome', text: c.titulo || 'Corte' }), dataC = el('span', { class: 'prod-data', style: 'display:block;color:var(--preto-tinta,#16233F)', text: c.data ? deQuando(c) + comDia(c.data) : 'sem data' }); /* data em preto: menos cor, para ler logo que é a data */
         P.aoTerminarData(d, function () { dataC.textContent = d.value ? deQuando(c) + comDia(d.value) : 'sem data'; c.data = d.value || null; reposicionarCortes(); });
-        t.addEventListener('change', function () { nomeC.textContent = t.value.trim() || (curto ? 'Vídeo curto' : 'Corte'); botCorte.textContent = nomeDoCorteAberto(); });
+        t.addEventListener('change', function () { nomeC.textContent = t.value.trim() || 'Corte'; botCorte.textContent = nomeDoCorteAberto(); });
         var abrirC = function () { corteAberto = c.id; mostrarAbaVideo('corte'); window.scrollTo(0, 0); };
         var linhaC = el('div', { class: 'prod-linha', style: 'cursor:pointer' }, [el('div', { style: 'flex:1;min-width:160px' }, [nomeC, dataC,
           chipsDoCorte(c),
