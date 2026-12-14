@@ -98,20 +98,21 @@
       var pedido = q.get('pedido') || '';
       var podeIrDireto = q.get('agenda') !== '0' && !/sinastria|retifica/i.test(q.get('servico')) && /^fda-\d+$/.test(pedido);
       if (!podeIrDireto) { abrir(formulario); return caixa; }
-      /* resposta imediata; se demorar mais de 3 s ou falhar, abre o formulário (o cliente nunca fica esperando) */
-      var controle = new AbortController();
-      var limite = setTimeout(function () { controle.abort(); }, 3000);
-      fetch('https://falandodeastrologia.vercel.app/api/cliente-agenda?pedido=' + encodeURIComponent(pedido), { signal: controle.signal })
-        .then(function (r) { return r.ok ? r.json() : null; })
-        .catch(function () { return null; })
-        .then(function (d) {
-          clearTimeout(limite);
-          if (d && d.agenda) {
-            var a = new URLSearchParams({ u: q.get('u'), c: d.agenda, s: q.get('servico').slice(0, 400) });
-            if (q.get('sa')) a.set('sa', q.get('sa').slice(0, 400));
-            abrir(AGENDA_BASE + '?' + a.toString());
-          } else abrir(formulario);
-        });
+      /* ela entrou com o Google no carrinho: o próprio site lê o cadastro dela (a lista de clientes) pelo e-mail da conta. Sem login, sem cadastro ou qualquer erro: abre o formulário. */
+      var limite = setTimeout(function () { abrir(formulario); abrir = function () {}; }, 3000);
+      P.client.auth.getSession().then(function (r) {
+        var sessao = r.data && r.data.session;
+        if (!sessao || !sessao.user.email) return null;
+        return P.client.from('clientes').select('agenda_id').eq('email', String(sessao.user.email).toLowerCase()).maybeSingle();
+      }).then(function (rc) {
+        clearTimeout(limite);
+        var d = rc && rc.data;
+        if (d && d.agenda_id) {
+          var a = new URLSearchParams({ u: q.get('u'), c: String(d.agenda_id), s: q.get('servico').slice(0, 400) });
+          if (q.get('sa')) a.set('sa', q.get('sa').slice(0, 400));
+          abrir(AGENDA_BASE + '?' + a.toString());
+        } else abrir(formulario);
+      }, function () { clearTimeout(limite); abrir(formulario); });
       return caixa;
     }
 
