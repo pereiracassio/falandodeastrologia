@@ -1192,13 +1192,17 @@ window.ProducaoCaderno = function (ctx) {
           if (!b) {
             b = P.botaoApagar('Copiar'); b.style.cssText += ';position:absolute;right:6px;pointer-events:auto;z-index:2';
             b.addEventListener('click', function (e) { e.preventDefault(); if (!b.__titulo) return; copiarTexto(b.__titulo).then(function () { avisoFlutuante('Título copiado'); }, function () { avisoFlutuante('Não consegui copiar', true); }); });
-            capBotoes.push(b); capCamada.appendChild(b);
+            b.__risco = el('div', { style: 'position:absolute;height:0;border-top:1px solid color-mix(in srgb,var(--azul-egipcio-claro,#1F5FA3) 70%,transparent);pointer-events:none' });
+            capBotoes.push(b); capCamada.appendChild(b.__risco); capCamada.appendChild(b);
           }
           b.__titulo = it.titulo;
           b.style.top = (texto.offsetTop + spans[it.linha].offsetTop + (alturaLinha - (b.offsetHeight || 28)) / 2) + 'px';
           b.style.left = ''; b.style.right = (pai.clientWidth - texto.offsetLeft - texto.offsetWidth + 6) + 'px';
+          /* linha fina embaixo do capítulo (até o fim da linha, mesmo se o título quebrar em duas), para ligar o título ao Copiar dele */
+          b.__risco.style.top = (texto.offsetTop + spans[it.linha].offsetTop + spans[it.linha].offsetHeight) + 'px';
+          b.__risco.style.left = (texto.offsetLeft + 14) + 'px'; b.__risco.style.width = Math.max(0, texto.offsetWidth - 28) + 'px';
         });
-        while (capBotoes.length > itens.length) capBotoes.pop().remove();
+        while (capBotoes.length > itens.length) { var ub = capBotoes.pop(); ub.__risco.remove(); ub.remove(); }
       }
       texto.addEventListener('input', desenharCapitulos);
       if (window.ResizeObserver) new ResizeObserver(desenharCapitulos).observe(texto);
