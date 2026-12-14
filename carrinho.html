@@ -270,7 +270,7 @@
       emailEl.readOnly = true; window.logadoGoogle = true;
       info.textContent = "Conectado com o Google. Confira os dados abaixo.";
       // quem já é cliente: traz o nome e o WhatsApp que já estão guardados, para não digitar de novo
-      P.client.from("clientes").select("nome,whatsapp").eq("email", String(sessao.user.email || "").toLowerCase()).maybeSingle().then(function (rc) {
+      P.client.from("clientes").select("nome,whatsapp").ilike("email", String(sessao.user.email || "")).maybeSingle().then(function (rc) {
         var c = rc && rc.data; if (!c) return;
         var zapEl = document.getElementById("cli-whatsapp");
         if (c.nome) nomeEl.value = c.nome;

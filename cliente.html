@@ -103,7 +103,7 @@
       P.client.auth.getSession().then(function (r) {
         var sessao = r.data && r.data.session;
         if (!sessao || !sessao.user.email) return null;
-        return P.client.from('clientes').select('agenda_id').eq('email', String(sessao.user.email).toLowerCase()).maybeSingle();
+        return P.client.from('clientes').select('agenda_id').ilike('email', String(sessao.user.email)).maybeSingle();
       }).then(function (rc) {
         clearTimeout(limite);
         var d = rc && rc.data;
