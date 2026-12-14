@@ -159,6 +159,32 @@
         if (!clientes.length) { cartao.appendChild(el('p', { class: 'portal-vazio', text: 'Nenhum cliente ainda.' })); return; }
         var busca = el('input', { type: 'search', id: 'buscaCliente', placeholder: 'Buscar por código, nome ou e-mail' });
         var lista = el('div');
+        /* liga a agenda de TODOS os clientes que ainda não têm (mesma busca da ficha do cliente, uma vez para cada um) e mostra quem não foi achado */
+        var ligarTodos = el('button', { type: 'button', class: 'portal-btn-sec', text: 'Ligar as agendas dos clientes' });
+        var ligarMsg = el('div', { class: 'portal-msg' });
+        ligarTodos.addEventListener('click', function () {
+          var sem = clientes.filter(function (c) { return !c.agenda_id; });
+          if (!sem.length) { P.mensagem(ligarMsg, 'Todos os clientes já têm a agenda ligada.', 'ok'); return; }
+          ligarTodos.disabled = true;
+          var ah = window.supabase.createClient('https://ndgjenvddkmztmdixjhc.supabase.co', 'sb_publishable_VTjldgs8Hv1RODaMg7T57Q_ISzbnm5C', { auth: { persistSession: false, storageKey: 'fda-ah' } });
+          var ligados = 0, falhas = [], i = 0;
+          (function proximo() {
+            if (i >= sem.length) {
+              ligarTodos.disabled = false;
+              P.mensagem(ligarMsg, ligados + ' ligados. ' + (falhas.length ? 'Sem cadastro achado (' + falhas.length + '): ' + falhas.join('; ') : 'Nenhum ficou sem.'), falhas.length ? 'erro' : 'ok');
+              return;
+            }
+            var c = sem[i++];
+            P.mensagem(ligarMsg, 'Ligando ' + i + ' de ' + sem.length + '...', 'ok');
+            ah.rpc('cliente_conhecido', { p_user: '87101e7e-657c-4ca6-ab73-495e00af149f', p_email: c.email || '' }).then(function (r) {
+              if (r.error || !r.data) { falhas.push((c.codigo ? c.codigo + ' ' : '') + c.nome + ' (' + (c.email || 'sem e-mail') + ')'); proximo(); return; }
+              c.agenda_id = String(r.data);
+              P.client.from('clientes').update({ agenda_id: c.agenda_id }).eq('id', c.id).then(function () { ligados++; proximo(); });
+            }, function () { falhas.push(c.nome); proximo(); });
+          })();
+        });
+        cartao.appendChild(ligarTodos);
+        cartao.appendChild(ligarMsg);
         cartao.appendChild(busca);
         cartao.appendChild(lista);
         function desenhar() {
