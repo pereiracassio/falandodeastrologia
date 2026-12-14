@@ -110,16 +110,15 @@
   </div>
 
   <div class="dados" id="dados" style="display:none">
-    <label for="cli-email">E-mail (precisa ser Gmail)</label>
-    <input type="email" id="cli-email" autocomplete="email" placeholder="seu@gmail.com">
-    <p class="dica">Use um Gmail: é por ele que você acessa a gravação da sessão.</p>
-    <p class="dica" id="cliente-conhecido" style="display:none"></p>
-    <button type="button" id="btn-google" class="btn-google">Entrar com o Google (preenche nome e e-mail)</button>
+    <button type="button" id="btn-google" class="btn-google">Entrar com o Google (é por ele que você continua)</button>
     <p class="dica" id="google-info" style="margin-top:-4px"></p>
     <label for="cli-nome">Nome completo</label>
     <input type="text" id="cli-nome" autocomplete="name" placeholder="Seu nome completo">
     <label for="cli-whatsapp">WhatsApp</label>
     <input type="tel" inputmode="tel" id="cli-whatsapp" autocomplete="tel" placeholder="(11) 99999-9999">
+    <label for="cli-email">E-mail (precisa ser Gmail)</label>
+    <input type="email" id="cli-email" autocomplete="email" placeholder="seu@gmail.com">
+    <p class="dica">Use um Gmail: é por ele que você acessa a gravação da sessão.</p>
     <label for="cli-cupom">Cupom de desconto (opcional)</label>
     <input type="text" id="cli-cupom" autocomplete="off" autocapitalize="characters" placeholder="Digite o cupom">
     <button type="button" id="aplicar-cupom" class="it-tirar" style="margin:-6px 0 12px;font-size:13px">Aplicar cupom</button>
@@ -259,7 +258,7 @@
   (function () {
     var P = window.portal;
     var btn = document.getElementById("btn-google"), info = document.getElementById("google-info");
-    if (!P) { btn.style.display = "none"; return; }
+    if (!P) { btn.style.display = "none"; window.logadoGoogle = true; return; }
     btn.addEventListener("click", function () { P.entrarComGoogle("/carrinho.html"); });
     P.client.auth.getSession().then(function (r) {
       var sessao = r.data && r.data.session;
@@ -268,7 +267,7 @@
       if (!nomeEl.value.trim()) nomeEl.value = P.nomeDoGoogle(sessao.user);
       if (!emailEl.value.trim()) emailEl.value = sessao.user.email || "";
       btn.style.display = "none";
-      if (window.procurarCliente) window.procurarCliente();
+      emailEl.readOnly = true; window.logadoGoogle = true;
       info.textContent = "Conectado com o Google. Confira os dados abaixo.";
       // quem já é cliente: traz o nome e o WhatsApp que já estão guardados, para não digitar de novo
       P.client.from("clientes").select("nome,whatsapp").eq("email", String(sessao.user.email || "").toLowerCase()).maybeSingle().then(function (rc) {
@@ -276,6 +275,7 @@
         var zapEl = document.getElementById("cli-whatsapp");
         if (c.nome) nomeEl.value = c.nome;
         if (c.whatsapp && !zapEl.value.trim()) zapEl.value = c.whatsapp;
+        info.textContent = "Olá, " + String(c.nome || "").split(" ")[0] + "! Já temos o seu cadastro, seus dados já estão preenchidos.";
       }, function () {});
     });
   })();
@@ -292,30 +292,6 @@
     c.addEventListener("input", function tirar() { c.classList.remove("invalido"); if (p.parentNode) p.remove(); c.removeEventListener("input", tirar); });
     return c;
   }
-
-
-  // CLIENTE QUE JÁ TEM CADASTRO: ao digitar o e-mail, procura no cadastro do Astro Hellenic (mesmo "u" do formulário). Achou: já preenche nome e WhatsApp.
-  var AH_URL = "https://ndgjenvddkmztmdixjhc.supabase.co", AH_KEY = "sb_publishable_VTjldgs8Hv1RODaMg7T57Q_ISzbnm5C";
-  var ahClient = null, ultimoEmailBuscado = "";
-  window.procurarCliente = procurarCliente;
-  function procurarCliente() {
-    var email = document.getElementById("cli-email").value.trim();
-    var aviso = document.getElementById("cliente-conhecido");
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.toLowerCase() === ultimoEmailBuscado) return;
-    ultimoEmailBuscado = email.toLowerCase();
-    if (!ahClient && window.supabase) ahClient = window.supabase.createClient(AH_URL, AH_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
-    if (!ahClient) return;
-    var u = new URL(FORM_URL).searchParams.get("u");
-    ahClient.rpc("dados_cliente_por_email", { p_user: u, p_email: email }).then(function (r) {
-      if (r.error || !r.data || !r.data.nome) { aviso.style.display = "none"; return; }
-      document.getElementById("cli-nome").value = r.data.nome;
-      if (r.data.whatsapp) document.getElementById("cli-whatsapp").value = r.data.whatsapp;
-      aviso.textContent = "Olá, " + String(r.data.nome).split(" ")[0] + "! Já temos o seu cadastro, seus dados já estão preenchidos.";
-      aviso.style.display = "";
-    }, function () { /* sem rede: segue como cliente novo */ });
-  }
-  document.getElementById("cli-email").addEventListener("change", procurarCliente);
-  document.getElementById("cli-email").addEventListener("blur", procurarCliente);
 
   var botao = document.getElementById("pay-button");
   var erro = document.getElementById("erro-dados");
@@ -336,6 +312,7 @@
     e.preventDefault();
     var res = Carrinho.resumo();
     if (!res.linhas.length) return;
+    if (!window.logadoGoogle) { erro.textContent = "Entre com o Google para continuar."; erro.style.display = "block"; document.getElementById("btn-google").scrollIntoView({ block: "center", behavior: "smooth" }); return; }
     var nome = document.getElementById("cli-nome").value.trim();
     var whatsapp = document.getElementById("cli-whatsapp").value.trim();
     var email = document.getElementById("cli-email").value.trim();
