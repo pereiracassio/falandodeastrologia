@@ -176,7 +176,7 @@
             }
             var c = sem[i++];
             P.mensagem(ligarMsg, 'Ligando ' + i + ' de ' + sem.length + '...', 'ok');
-            ah.rpc('cliente_conhecido', { p_user: '87101e7e-657c-4ca6-ab73-495e00af149f', p_email: c.email || '' }).then(function (r) {
+            ah.rpc('cliente_por_email', { p_user: '87101e7e-657c-4ca6-ab73-495e00af149f', p_email: c.email || '' }).then(function (r) {
               if (r.error || !r.data) { falhas.push((c.codigo ? c.codigo + ' ' : '') + c.nome + ' (' + (c.email || 'sem e-mail') + ')'); proximo(); return; }
               c.agenda_id = String(r.data);
               P.client.from('clientes').update({ agenda_id: c.agenda_id }).eq('id', c.id).then(function () { ligados++; proximo(); });
@@ -424,9 +424,9 @@
         /* sem o vínculo guardado: pergunta ao Astro Hellenic pelo e-mail do cliente (a mesma busca do formulário) e guarda para as próximas vezes */
         P.mensagem(agMsg, 'Procurando o cadastro...', 'ok');
         var ah = window.supabase.createClient('https://ndgjenvddkmztmdixjhc.supabase.co', 'sb_publishable_VTjldgs8Hv1RODaMg7T57Q_ISzbnm5C', { auth: { persistSession: false, storageKey: 'fda-ah' } });
-        ah.rpc('cliente_conhecido', { p_user: '87101e7e-657c-4ca6-ab73-495e00af149f', p_email: cliente.email || '' }).then(function (r) {
+        ah.rpc('cliente_por_email', { p_user: '87101e7e-657c-4ca6-ab73-495e00af149f', p_email: cliente.email || '' }).then(function (r) {
           if (r.error) { P.mensagem(agMsg, 'Erro ao procurar no Astro Hellenic: ' + r.error.message, 'erro'); return; }
-          if (!r.data) { P.mensagem(agMsg, 'Nenhum mapa com o e-mail ' + (cliente.email || '(vazio)') + ' na pasta Clientes do Astro Hellenic, com local de nascimento.', 'erro'); return; }
+          if (!r.data) { P.mensagem(agMsg, 'Nenhum mapa com o e-mail ' + (cliente.email || '(vazio)') + ' no Astro Hellenic.', 'erro'); return; }
           cliente.agenda_id = String(r.data);
           P.client.from('clientes').update({ agenda_id: cliente.agenda_id }).eq('id', cliente.id).then(function () {});
           montar(cliente.agenda_id);
