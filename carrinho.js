@@ -9,6 +9,8 @@
     "sinastria":     { titulo: "Sinastria Clássica", centavos: 37900, agenda: true },
     "previsoes":     { titulo: "Previsões Astrológicas", centavos: 36700, agenda: true },
     "revolucao-solar": { titulo: "Revolução Solar Clássica e Profecção Anual", centavos: 35500, agenda: true },
+    // Curso (15/12/2026): sem agenda e sem o desconto de R$ 11 do 2º serviço
+    "fundamentos":   { titulo: "Curso Fundamentos da Astrologia Natal", centavos: 180000, agenda: false, semDesconto: true },
     // Retificação: não aparece no site, só entra no carrinho pelo link que o astrólogo manda
     "retificacao-avulsa": { titulo: "Retificação de Mapa Avulsa", centavos: 39100, agenda: false, restrito: true },
     "retificacao-combo":  { titulo: "Combo: Retificação + Mapa Natal Clássico", centavos: 65500, agenda: true, restrito: true },
