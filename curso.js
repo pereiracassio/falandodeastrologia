@@ -238,6 +238,10 @@
         }).then(function (r) { if (r && r.error) throw r.error; vistas[aulaId] = true; return null; }, function (e) { return e || new Error('falhou'); });
       }
       caixa.appendChild(el('h2', { text: rs[0].data.titulo }));
+      /* aviso de início do curso: some depois do dia 30 de janeiro de 2027 */
+      if (new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }) <= '2027-01-30') {
+        caixa.appendChild(el('p', { class: 'impresso', style: 'margin:0 0 18px;color:var(--terracota,#A03E25);font-weight:700;font-size:16px', text: 'O curso começa no dia 30 de janeiro.' }));
+      }
       var vivoNoCurso = 0; /* aula ao vivo: numeração do curso inteiro; aula gravada: recomeça a cada módulo */
       modulos.forEach(function (mo) {
         var gravadasNoModulo = 0, gravadasDoModulo = [];

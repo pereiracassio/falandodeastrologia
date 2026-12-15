@@ -349,7 +349,8 @@
     var titulosSemAgenda = res.linhas.filter(function (l) { return !l.agenda; }).map(function (l) { return l.titulo; }).join(" | ");
     var semAgenda = !res.linhas.some(function (l) { return l.agenda; });
     var pedido = "fda-" + Date.now();
-    var redirectUrl = FORM_URL + "&pedido=" + pedido + (semAgenda ? "&agenda=0" : "") + "&servico=" + encodeURIComponent(titulos) + (titulosSemAgenda && !semAgenda ? "&sa=" + encodeURIComponent(titulosSemAgenda) : "") +
+    var soCurso = res.linhas.every(function (l) { return l.chave === "fundamentos"; });
+    var redirectUrl = soCurso ? location.origin + "/aluno.html" : FORM_URL + "&pedido=" + pedido + (semAgenda ? "&agenda=0" : "") + "&servico=" + encodeURIComponent(titulos) + (titulosSemAgenda && !semAgenda ? "&sa=" + encodeURIComponent(titulosSemAgenda) : "") +
       "&nome=" + encodeURIComponent(nome) + "&whatsapp=" + encodeURIComponent(whatsapp) + "&email=" + encodeURIComponent(email);
 
     // Se a criação do link falhar: com um serviço só e preço cheio, cai no link fixo de antes; senão mostra o erro
