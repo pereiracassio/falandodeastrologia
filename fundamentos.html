@@ -53,19 +53,9 @@
     <p style="text-align: justify; margin-bottom: 18px;">As aulas ao vivo de cada módulo você acompanha mesmo que ainda não tenha liberado aquele módulo nas aulas gravadas.</p>
     <p style="text-align: justify; margin-bottom: 18px;">Para receber o certificado, é preciso ter nota 7 ou mais em todos os módulos até dezembro. Quem acompanha o ritmo, liberando cada módulo na hora certa, termina junto com as aulas ao vivo e recebe o certificado em junho.</p>
 
-    <h2 class="titulo-pagina">Investimento e condições</h2>
-    <div class="impresso preco" style="margin-bottom: 15px; text-align: center;">
-      R$ 1.800,00
-    </div>
-    <div class="texto-pequeno" style="margin: 0px auto 20px; max-width: 580px; text-align: left;">
-      <p style="margin-bottom: 8px;"><strong>Pix:</strong> R$ 1.800,00, sem nenhum acréscimo.</p>
-      <p style="margin-bottom: 8px;"><strong>Cartão de crédito:</strong> à vista ou parcelado. A taxa da operadora é somada ao valor, e você vê o total certinho antes de finalizar o pagamento.</p>
-    </div>
-    <div style="align-items: center; display: flex; flex-direction: column; gap: 12px; margin-top: 25px;">
-      <a href="carrinho.html?add=fundamentos" class="botao-carrinho" style="text-decoration: none;">
-        Adicionar ao Carrinho
-      </a>
-    </div>
+    <h2 class="subtitulo-secao">Lista de espera</h2>
+    <p style="text-align: justify; margin-bottom: 18px;">As vendas ainda não abriram. Deixe o seu nome, WhatsApp e e-mail, e eu aviso você assim que o curso abrir.</p>
+    <div class="portal" style="text-align: left;"><div id="espera-form"></div></div>
 
     <div style="margin-top: 30px; text-align: center;">
       <p class="duvida-whats">Se tiver alguma dúvida, pode chamar no WhatsApp.</p>
@@ -73,6 +63,38 @@
     </div>
   </div>
 </div></div>
-    <script src="menu.js?v=69" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="portal.js?v=203"></script>
+  <script>
+  (function () {
+    var P = window.portal, el = P.el, raiz = document.getElementById('espera-form');
+    var nome = el('input', { type: 'text', autocomplete: 'name' });
+    var whats = el('input', { type: 'tel', autocomplete: 'tel', inputmode: 'tel', placeholder: '(11) 99999-9999' });
+    var email = el('input', { type: 'email', autocomplete: 'email', inputmode: 'email', placeholder: 'seunome@gmail.com' });
+    var isca = el('input', { type: 'text', tabindex: '-1', autocomplete: 'off', 'aria-hidden': 'true', name: 'empresa' });
+    isca.style.cssText = 'position:absolute;left:-9999px;width:1px;height:1px;opacity:0';
+    var msg = el('p', { class: 'portal-msg' });
+    var enviar = el('button', { type: 'button', class: 'portal-btn', text: 'Entrar' });
+    var cartao = el('div', { class: 'portal-cartao' }, [
+      el('label', { text: 'Nome completo *' }), nome, el('label', { text: 'WhatsApp (com DDD) *' }), whats, el('label', { text: 'Seu e-mail *' }), email, isca, msg,
+      el('div', { class: 'portal-acoes' }, [enviar])
+    ]);
+    raiz.appendChild(cartao);
+    enviar.addEventListener('click', function () {
+      var n = nome.value.trim(), w = whats.value.trim(), e = email.value.trim();
+      if (n.length < 3) { P.mensagem(msg, 'Escreva o seu nome.', 'erro'); return; }
+      if (w.replace(/\D/g, '').length < 10) { P.mensagem(msg, 'Escreva o seu WhatsApp com DDD.', 'erro'); return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) { P.mensagem(msg, 'Escreva um e-mail válido.', 'erro'); return; }
+      if (isca.value) { cartao.textContent = ''; cartao.appendChild(el('p', { text: 'Pronto, você está na lista.' })); return; }
+      enviar.disabled = true; P.mensagem(msg, 'Enviando...', 'ok');
+      P.client.rpc('lista_espera_entrar', { p_curso: 'fundamentos', p_nome: n, p_whatsapp: w, p_email: e }).then(function (r) {
+        if (r.error) { enviar.disabled = false; P.mensagem(msg, 'Não foi possível enviar agora. Tente de novo.', 'erro'); return; }
+        cartao.textContent = '';
+        cartao.appendChild(el('p', { text: 'Pronto, você está na lista. Eu aviso assim que o curso abrir.' }));
+      }, function () { enviar.disabled = false; P.mensagem(msg, 'Sem conexão. Tente de novo.', 'erro'); });
+    });
+  })();
+  </script>
+  <script src="menu.js?v=69" defer></script>
 </body>
 </html>
