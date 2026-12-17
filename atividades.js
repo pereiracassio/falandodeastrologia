@@ -516,11 +516,23 @@
         var itens = (dados && dados.atividades) || [];
         if (!itens.length) { alert('Não achei atividades nesse arquivo.'); return; }
         var titulos = existentes.map(function (a) { return String(a.titulo || '').trim().toLowerCase(); });
-        var feitas = 0, puladas = 0, rascunhos = 0;
+        var feitas = 0, puladas = 0, rascunhos = 0, datadas = 0;
         itens.reduce(function (cadeia, item) {
           return cadeia.then(function () {
             var tit = String(item.titulo || '').trim();
-            if (!tit || titulos.indexOf(tit.toLowerCase()) >= 0) { puladas++; return; }
+            if (!tit) { puladas++; return; }
+            /* atividade que já existe não é recriada: só recebe as datas do arquivo */
+            var ja = existentes.filter(function (a) { return String(a.titulo || '').trim().toLowerCase() === tit.toLowerCase(); })[0];
+            if (ja) {
+              var novas = {};
+              if (/^\d{4}-\d{2}-\d{2}$/.test(item.limite || '') && item.limite !== ja.data_limite) novas.data_limite = item.limite;
+              if (/^\d{4}-\d{2}-\d{2}$/.test(item.inicio || '') && item.inicio !== ja.data_inicio) novas.data_inicio = item.inicio;
+              var sair = ja.rascunho && (novas.data_inicio || ja.data_inicio);
+              if (sair) novas.rascunho = false;
+              if (!Object.keys(novas).length) { puladas++; return; }
+              return C.from('atividades').update(novas).eq('id', ja.id).then(function (ru) { if (ru.error) throw ru.error; datadas++; });
+            }
+            if (titulos.indexOf(tit.toLowerCase()) >= 0) { puladas++; return; }
             titulos.push(tit.toLowerCase());
             var leit = item.tipo === 'leitura';
             var perguntas = leit ? [] : (item.perguntas || []).filter(function (q) { return q && String(q.enunciado || '').trim(); });
@@ -554,7 +566,7 @@
             });
           });
         }, Promise.resolve()).then(function () {
-          alert(feitas + ' atividade(s) importada(s)' + (puladas ? '; ' + puladas + ' pulada(s) (já existia ou estava sem perguntas).' : '.') + (feitas > rascunhos ? '\nAs que têm data de início já foram enviadas e aparecem para o aluno no dia.' : '') + (rascunhos ? '\nAs sem data de início ficaram como rascunho: confira e toque em Enviar para o aluno.' : ''));
+          alert(feitas + ' atividade(s) importada(s)' + (datadas ? '; ' + datadas + ' que já existia(m) recebeu(ram) as datas' : '') + (puladas ? '; ' + puladas + ' pulada(s) (já existia ou estava sem perguntas).' : '.') + (feitas > rascunhos ? '\nAs que têm data de início já foram enviadas e aparecem para o aluno no dia.' : '') + (rascunhos ? '\nAs sem data de início ficaram como rascunho: confira e toque em Enviar para o aluno.' : ''));
           lista();
         }, function (e) { alert('Não foi possível importar: ' + P.traduzErro(e.message)); lista(); });
       });

@@ -46,7 +46,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="portal.js?v=203"></script>
   <script src="conversa.js?v=12"></script>
-  <script src="atividades.js?v=50"></script>
+  <script src="atividades.js?v=51"></script>
   <script src="quadro.js?v=15"></script>
   <script>
   (function () {
@@ -354,7 +354,7 @@
           trilhas.push(r.data); trilhasAbertas.push(r.data.id); montarTrilha(r.data); atualizarVazios();
         });
       }
-      /* arquivo { "trilhas": [ { "nome", "inicio": "AAAA-MM-DD", "passos": [ { "titulo", "tipo": "comum"|"material"|"atividade"|"gravacao", "feito", "ligar": "título exato do material/atividade/gravação do aluno" } ] } ] }: trilha de mesmo nome só ganha os passos que faltam; "ligar" acha o item pelo título (se não achar, o passo fica em preparação) */
+      /* arquivo { "trilhas": [ { "nome", "inicio": "AAAA-MM-DD", "passos": [ { "titulo", "tipo": "comum"|"material"|"atividade"|"gravacao", "feito", "data": "AAAA-MM-DD", "ligar": "título exato do material/atividade/gravação do aluno" } ] } ] }: trilha de mesmo nome só ganha os passos que faltam (e os que já existem recebem a "data" do arquivo); "ligar" acha o item pelo título (se não achar, o passo fica em preparação) */
       function importarTrilhas(f) {
         f.text().then(function (txt) {
           var dados;
@@ -373,9 +373,16 @@
                 var jaTem = passos.filter(function (x) { return x.trilha_id === id; });
                 var ordem = jaTem.reduce(function (m, y) { return Math.max(m, y.ordem || 0); }, 0);
                 var titulos = jaTem.map(function (x) { return x.titulo.toLowerCase(); });
+                var dataDoArquivo = function (x) { return /^\d{4}-\d{2}-\d{2}$/.test((x && x.data) || '') ? x.data : null; };
+                var atualizar = [];
+                (item.passos || []).forEach(function (x) {
+                  var d = dataDoArquivo(x); if (!d) return;
+                  var p = jaTem.filter(function (y) { return y.titulo.toLowerCase() === String(x.titulo || '').trim().toLowerCase(); })[0];
+                  if (p && p.data !== d) atualizar.push(P.client.from('aluno_trilha_passos').update({ data: d }).eq('id', p.id).then(function (r) { if (r.error) throw r.error; }));
+                });
                 var novos = (item.passos || []).filter(function (x) { return x && String(x.titulo || '').trim() && titulos.indexOf(String(x.titulo).trim().toLowerCase()) < 0; }).map(function (x) {
                   var feito = !!x.feito && (!x.tipo || x.tipo === 'comum');
-                  var tipo = tipos.indexOf(x.tipo) >= 0 ? x.tipo : 'comum', linha = { trilha_id: id, titulo: String(x.titulo).trim(), tipo: tipo, feito: feito, feito_em: feito ? new Date().toISOString() : null, ordem: ++ordem };
+                  var tipo = tipos.indexOf(x.tipo) >= 0 ? x.tipo : 'comum', linha = { trilha_id: id, titulo: String(x.titulo).trim(), tipo: tipo, feito: feito, feito_em: feito ? new Date().toISOString() : null, ordem: ++ordem, data: dataDoArquivo(x) };
                   if (x.ligar && tipo !== 'comum') {
                     var ehAtiv = tipo === 'atividade', usados = ehAtiv ? usadosAtiv : usadosItem;
                     var fonte = ehAtiv ? ativsAluno : itensAluno.filter(function (i) { return tipo === 'gravacao' ? i.bloco === 'gravacoes' : i.bloco !== 'gravacoes'; });
@@ -384,8 +391,10 @@
                   }
                   return linha;
                 });
-                if (!novos.length) return;
-                return P.client.from('aluno_trilha_passos').insert(novos).then(function (r) { if (r.error) throw r.error; });
+                return Promise.all(atualizar).then(function () {
+                  if (!novos.length) return;
+                  return P.client.from('aluno_trilha_passos').insert(novos).then(function (r) { if (r.error) throw r.error; });
+                });
               });
             });
           }, Promise.resolve()).then(function () { if (naoAchou.length) alert('Importei, mas não achei para ligar:\n' + naoAchou.join('\n')); carregar(); }, function (e) { alert('Não foi possível importar: ' + P.traduzErro(e.message)); carregar(); });
