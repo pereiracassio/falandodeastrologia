@@ -508,7 +508,7 @@
     }
 
     /* arquivo { "atividades": [ { "titulo", "tipo": "atividade"|"leitura", "descricao", "perguntas": [ { "tipo": "dissertativa"|"multipla", "enunciado", "opcoes": [...], "correta": 0 } ] } ] }
-       que o Claude monta com o Cássio; atividade de mesmo título que o aluno já tem é pulada. Entra como RASCUNHO (o aluno não vê); o aviso sai só quando ele toca em Enviar para o aluno */
+       que o Claude monta com o Cássio; atividade de mesmo título que o aluno já tem é pulada. Sem "inicio", entra como RASCUNHO (o aluno não vê até ele tocar em Enviar para o aluno); com "inicio", entra já ENVIADA, depois de gravadas as perguntas, e aparece para o aluno nesse dia */
     function importarArquivo(f, existentes) {
       f.text().then(function (txt) {
         var dados;
@@ -516,7 +516,7 @@
         var itens = (dados && dados.atividades) || [];
         if (!itens.length) { alert('Não achei atividades nesse arquivo.'); return; }
         var titulos = existentes.map(function (a) { return String(a.titulo || '').trim().toLowerCase(); });
-        var feitas = 0, puladas = 0;
+        var feitas = 0, puladas = 0, rascunhos = 0;
         itens.reduce(function (cadeia, item) {
           return cadeia.then(function () {
             var tit = String(item.titulo || '').trim();
@@ -532,7 +532,11 @@
             return C.from('atividades').insert(registro).select('id').single().then(function (r) {
               if (r.error) throw r.error;
               feitas++;
-              if (leit) return;
+              var comData = !!registro.data_inicio;
+              if (!comData) rascunhos++;
+              /* tem data de início: sai do rascunho só depois de tudo gravado (o mesmo caminho do botão Enviar; o banco segura o aviso até o dia) */
+              var enviar = function () { return comData ? C.from('atividades').update({ rascunho: false }).eq('id', r.data.id).then(function (re) { if (re.error) throw re.error; }) : null; };
+              if (leit) return enviar();
               var linhas = perguntas.map(function (q, i) {
                 var op = q.tipo === 'multipla' ? (q.opcoes || []).map(function (x) { return String(x).trim(); }).filter(Boolean) : null;
                 return { atividade_id: r.data.id, ordem: i, tipo: op && op.length >= 2 ? 'multipla' : 'dissertativa', enunciado: String(q.enunciado).trim(), opcoes: op && op.length >= 2 ? op : null };
@@ -544,13 +548,13 @@
                   var q = perguntas[p.ordem];
                   if (linhas[p.ordem].tipo === 'multipla' && q.correta != null && q.correta !== '' && Number(q.correta) >= 0 && Number(q.correta) < linhas[p.ordem].opcoes.length) gab.push({ pergunta_id: p.id, correta: Number(q.correta) });
                 });
-                if (!gab.length) return;
-                return C.from('atividade_gabarito').insert(gab).then(function (rg) { if (rg.error) throw rg.error; });
+                if (!gab.length) return enviar();
+                return C.from('atividade_gabarito').insert(gab).then(function (rg) { if (rg.error) throw rg.error; return enviar(); });
               });
             });
           });
         }, Promise.resolve()).then(function () {
-          alert(feitas + ' atividade(s) importada(s)' + (puladas ? '; ' + puladas + ' pulada(s) (já existia ou estava sem perguntas).' : '.') + '\nElas ficaram como rascunho: confira e toque em Enviar para o aluno.');
+          alert(feitas + ' atividade(s) importada(s)' + (puladas ? '; ' + puladas + ' pulada(s) (já existia ou estava sem perguntas).' : '.') + (feitas > rascunhos ? '\nAs que têm data de início já foram enviadas e aparecem para o aluno no dia.' : '') + (rascunhos ? '\nAs sem data de início ficaram como rascunho: confira e toque em Enviar para o aluno.' : ''));
           lista();
         }, function (e) { alert('Não foi possível importar: ' + P.traduzErro(e.message)); lista(); });
       });
