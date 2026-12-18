@@ -40,18 +40,7 @@
         var t = v.play(); if (t && t.catch) t.catch(function () { erro(new Error('o aparelho não deixou tocar o vídeo')); });
       });
     }
-    function lerAudio(arquivo, aviso) {
-      return arquivo.arrayBuffer().then(function (buf) {
-        var Ctx = window.AudioContext || window.webkitAudioContext, ctx = new Ctx({ sampleRate: 16000 });
-        return new Promise(function (ok, erro) { var p = ctx.decodeAudioData(buf, ok, erro); if (p && p.catch) p.catch(erro); }).then(function (a) {
-          var c0 = a.getChannelData(0);
-          if (a.numberOfChannels < 2) return c0;
-          var c1 = a.getChannelData(1), m = new Float32Array(c0.length);
-          for (var i = 0; i < m.length; i++) m[i] = (c0[i] + c1[i]) / 2;
-          return m;
-        });
-      }).catch(function () { aviso('Lendo o áudio enquanto o vídeo toca...'); return lerTocando(arquivo, aviso); });
-    }
+    function lerAudio(arquivo, aviso) { return lerTocando(arquivo, aviso); } /* o play() tem de sair do toque do botão: nada assíncrono antes */
 
   function montar() {
       var cartao = el('div', { class: 'portal-cartao', style: 'margin-top:12px' });
@@ -60,8 +49,14 @@
       var msg = el('p', { class: 'portal-msg' });
       var saida = el('div');
       botao.addEventListener('click', function () { escolher.click(); });
+      var comecar = el('button', { type: 'button', class: 'portal-btn', text: 'Começar a transcrever', style: 'display:none;margin-left:10px' });
+      var arqEscolhido = null;
       escolher.addEventListener('change', function () {
-        var arq = escolher.files && escolher.files[0]; if (!arq) return;
+        arqEscolhido = escolher.files && escolher.files[0]; if (!arqEscolhido) return;
+        saida.textContent = ''; comecar.style.display = ''; P.mensagem(msg, 'Vídeo escolhido. Toque em Começar a transcrever.');
+      });
+      comecar.addEventListener('click', function () {
+        var arq = arqEscolhido; if (!arq) return; comecar.style.display = 'none';
         saida.textContent = ''; botao.disabled = true;
         var aviso = function (t) { P.mensagem(msg, t); };
         aviso('Lendo o áudio do vídeo...');
@@ -88,9 +83,9 @@
           saida.appendChild(area); saida.appendChild(el('div', { class: 'portal-topo', style: 'margin-top:12px' }, [copiar, baixar]));
         }).catch(function (e) {
           P.mensagem(msg, 'Não consegui: ' + (e && e.message ? e.message : 'o navegador não leu o áudio deste vídeo (pode ser grande demais).'), 'erro');
-        }).then(function () { botao.disabled = false; escolher.value = ''; });
+        }).then(function () { botao.disabled = false; escolher.value = ''; arqEscolhido = null; });
       });
-      cartao.appendChild(botao); cartao.appendChild(escolher); cartao.appendChild(msg); cartao.appendChild(saida);
+      cartao.appendChild(botao); cartao.appendChild(comecar); cartao.appendChild(escolher); cartao.appendChild(msg); cartao.appendChild(saida);
     return cartao;
   }
   window.Transcricao = { montar: montar };
