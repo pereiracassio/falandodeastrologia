@@ -71,7 +71,7 @@ window.TodoDados = function (ctx) {
           if (serieV && serieV.tipo === 'curtos') {
             if (!v.data_postar || (v.shorts && v.instagram && v.tiktok)) return;
             var faltaV = [v.shorts ? '' : 'Shorts', v.instagram ? '' : 'Instagram', v.tiktok ? '' : 'TikTok'].filter(Boolean).join(', ');
-            saida.push({ ord: v.numero || 0, quando: horaJupiter(v.data_postar, 9 * 60, true, v.hora_jupiter, v), diaTodo: false, titulo: (v.numero ? v.numero + '. ' : '') + (v.titulo || 'sem título'), sub: 'postar: ' + faltaV + ' · ' + P.planetaDoItem(v).pt, subOcre: true, url: link(v), cor: FdaTema.cor('azul-egipcio-escuro'), capa: v.capa_url || '' });
+            saida.push({ ord: v.numero || 0, quando: horaJupiter(v.data_postar, 9 * 60, true, v.hora_jupiter, v), diaTodo: false, titulo: (v.numero ? v.numero + '. ' : '') + (v.titulo || 'sem título'), sub: 'postar: ' + faltaV + ' · ' + P.planetaDoItem(v).pt, subOcre: true, url: link(v), cor: FdaTema.cor('azul-egipcio-escuro'), capa: v.capa_url || '', capaVert: true });
             return;
           }
           /* cada etapa pode ter a sua data; o vídeo aparece na data da PRIMEIRA etapa que ainda falta e tem data (roteiro, gravar, edições, SEO). Só depois de feita ela, vem a próxima */

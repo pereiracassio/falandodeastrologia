@@ -364,12 +364,12 @@
   <script src="caderno-leitor.js?v=12"></script>
   <script src="caderno-producao.js?v=62"></script>
   <script src="caderno-projetos.js?v=3"></script>
-  <script src="caderno-agenda.js?v=9"></script>
+  <script src="caderno-agenda.js?v=10"></script>
   <script src="leitor.js?v=11"></script>
   <script src="caderno.js?v=11"></script>
   <script src="caderno-estudos.js?v=3"></script>
   <script src="caderno-estudos-tela.js?v=5"></script>
-  <script src="todo-dados.js?v=9"></script>
+  <script src="todo-dados.js?v=10"></script>
   <script src="carrinho.js?v=8"></script>
   <script src="caderno-financeiro.js?v=1"></script>
   <script>
@@ -1225,7 +1225,7 @@
             var meio = el('div', { style: 'flex:1;min-width:0;cursor:pointer' }, [quando ? el('div', { class: 'det', style: 'color:var(--azul-egipcio-escuro);margin:0 0 1px', text: quando }) : null, el('div', { class: 'nome', text: x.titulo }), x.sub ? el('div', { class: 'det', style: x.subOcre ? 'color:var(--ocre);font-weight:700' : 'opacity:.75;color:inherit', text: x.sub }) : null].filter(Boolean));
             var barras = x.bsp ? tdPronto().barrasDe(x.bsp[1], x.bsp[0] === 'v' ? tdPronto().ETV : tdPronto().ETC, x.bsp[2], x.bsp[3]) : []; /* as barras ocupam a largura toda: item com barra não tem caixinha nem ícone na frente delas */
             meio.addEventListener('click', function () { if (x.url) { abrirTela(x.url); return; } if (x.tarefa) { editarTarefa(x.tarefa); return; } if (x.evento && !x.evento.aniversario) modAgenda().abrirEvento(x.evento); }); /* tocar na tarefa abre a folha para editar o nome e o dia */
-            var corpoLinha = x.capa ? el('div', { style: 'flex:1;min-width:0' }, [el('img', { src: x.capa, alt: '', style: 'display:block;width:100%;max-width:260px;aspect-ratio:16/9;object-fit:cover;border:1px solid var(--azul-egipcio-claro);margin:0 0 6px' }), meio]) : meio; /* a capinha do vídeo fica em cima, como no To do da Agenda */
+            var corpoLinha = x.capa ? el('div', { style: 'flex:1;min-width:0' }, [el('img', { src: x.capa, alt: '', style: 'display:block;width:100%;' + (x.capaVert ? 'max-width:150px;aspect-ratio:9/16;' : 'max-width:260px;aspect-ratio:16/9;') + 'object-fit:cover;border:1px solid var(--azul-egipcio-claro);margin:0 0 6px' }), meio]) : meio; /* a capinha do vídeo fica em cima, como no To do da Agenda */
             var faixa = el('span', { style: 'flex:none;width:4px;align-self:stretch;background:' + x.cor });
             var iconePl = null; if (isFinite(x.quando) && !x.semData) { var h = !x.diaTodo ? horaDoInstante(x.quando) : null, pl = h ? h.planeta : REGENTE[diaSem(it.iso || isoDia(x.quando))]; iconePl = el('span', { class: 'ic', style: 'font-size:22px;flex:none;color:' + (h ? (h.noite ? 'var(--azul-egipcio-claro)' : 'var(--ocre)') : 'var(--terracota)'), text: icone(pl) }); }
             var linha = barras.length
