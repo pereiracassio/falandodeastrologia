@@ -1157,7 +1157,7 @@ window.ProducaoCaderno = function (ctx) {
       }
       texto.addEventListener('input', function () { expandirCapitulos(true); });
       texto.addEventListener('blur', function () { expandirCapitulos(false); });
-      var botLinha = P.botaoApagar(curto ? 'Adicionar o texto fixo' : 'Adicionar linha'); /* discreto: no vídeo longo põe a linha e Capítulos; no curto, o texto fixo dos vídeos curtos */
+      var botLinha = P.botaoApagar('Adicionar linha'); /* discreto: no vídeo longo põe a linha e Capítulos; no curto, o texto fixo dos vídeos curtos */
       botLinha.addEventListener('click', function () {
         if (curto) { var fx = String(TEXTO_FIXO_CURTO || '').trim(); if (!fx || texto.value.indexOf(fx) >= 0) return; texto.value = texto.value.replace(/\s+$/, '') + '\n\n' + fx + '\n'; texto.dispatchEvent(new Event('input')); return; }
         if (texto.value.indexOf(LINHA_DESCRICAO) >= 0) return;
