@@ -10,7 +10,7 @@ window.ProducaoCaderno = function (ctx) {
     var ETAPAS = [['roteiro_ok', 'Roteiro'], ['gravado', 'Gravação'], ['editado', 'E. grossa'], ['edicao_fina', 'E. fina'], ['capa', 'Capa'], ['seo_ok', 'SEO'], ['no_ar', 'Membros'], ['publico_ok', 'Público'], ['cortes_feitos', 'Cortes'], ['blog_ok', 'Blog']];
     /* Público só existe no vídeo marcado como público; Capa se marca sozinha (tem foto = feita) */
     /* vídeo curto: roteiro, gravação, edição, capa, SEO e onde foi postado (YouTube Shorts, Instagram, TikTok) */
-    var ETAPAS_CURTO = [['roteiro_ok', 'Roteiro'], ['gravado', 'Gravação'], ['editado', 'Edição'], ['seo_ok', 'SEO'], ['shorts', 'YouTube Shorts'], ['instagram', 'Instagram'], ['tiktok', 'TikTok'], ['blog_ok', 'Blog']];
+    var ETAPAS_CURTO = [['roteiro_ok', 'Roteiro'], ['gravado', 'Gravação'], ['editado', 'Edição'], ['capa', 'Capa'], ['seo_ok', 'SEO'], ['shorts', 'YouTube Shorts'], ['instagram', 'Instagram'], ['tiktok', 'TikTok'], ['blog_ok', 'Blog']];
     var etapasLista = function (v) { return curtoDe(v) ? ETAPAS_CURTO : ETAPAS; };
     function etapasDoVideo(v) { if (curtoDe(v)) return ETAPAS_CURTO; return ETAPAS.filter(function (e) { return e[0] !== 'publico_ok' || (v.acesso || 'publico') !== 'membros'; }); }
     /* Público se marca sozinho: já está para os membros (link do YouTube) e chegou o dia marcado para ficar público */
@@ -429,7 +429,7 @@ window.ProducaoCaderno = function (ctx) {
       var rb = v.roteiro_blocos, temRoteiro = !vazio(v.roteiro) || !!(rb && (!vazio(rb.gancho) || !vazio(rb.conclusao) || (rb.blocos || []).some(function (b) { return !vazio(b); })));
       var t = String(v.texto_postagem || ''), k = t.indexOf('✨ Atendimentos'), corpo = (k >= 0 ? t.slice(0, k) : t).trim();
       if (vazio(v.titulo) || /^Vídeo \d+$/.test(String(v.titulo).trim())) falta.push('título');
-      if (vazio(v.capa_texto) && !curtoDe(v)) falta.push('texto da capa');
+      if (vazio(v.capa_texto)) falta.push('texto da capa');
       if (!v.numero) falta.push('número na série');
       if (!v.data_postar && !curtoDe(v)) falta.push('data para membros');
       if (!temRoteiro) falta.push('roteiro');
