@@ -655,7 +655,7 @@
       return 'rgb(' + de.map(function (c, k) { return Math.round(c + (para[k] - c) * t); }).join(',') + ')';
     }
     /* vídeo público: termina no dia em que fica público; só para membros: no dia em que fica disponível para os membros */
-    function fimDoVideo(v) { if (curtoDe(v)) { var dd = Object.keys(v.datas_etapas || {}).map(function (k) { return v.datas_etapas[k]; }).concat(v.data_gravar || [], v.data_blog || []).filter(Boolean).sort(); return dd.length ? dd[dd.length - 1] : null; } return (rotuloAcesso(v) === 'público' && v.data_publico) || v.data_postar || null; }
+    function fimDoVideo(v) { if (curtoDe(v)) { var dd = Object.keys(v.datas_etapas || {}).map(function (k) { return v.datas_etapas[k]; }).concat(v.data_gravar || [], v.data_blog || [], v.data_postar || []).filter(Boolean).sort(); return dd.length ? dd[dd.length - 1] : null; } return (rotuloAcesso(v) === 'público' && v.data_publico) || v.data_postar || null; }
     function cortePostado(c) { return !!(c.shorts && c.instagram && c.tiktok); }
     /* a barra do tempo é a mesma em todo lugar: "62% [barra] 12/23 dias" (a barra fica sempre, mesmo com o item pronto) */
     function barraTempo(criado, fimISO, pronto) {
@@ -1109,9 +1109,16 @@
       /* T (temporada), N (número) e Link numa linha só, também no celular; o link vira o ícone depois de colado */
       numero.setAttribute('max', '99'); temporada.setAttribute('max', '99'); link.placeholder = 'Colar o link';
       cartao.appendChild(fila([0.45, 0.45, 2], [campo('T', temporada), campo('N', numero), campo('Link', link)], true));
+      /* vídeo curto: a data de postar é UMA só, como a do corte; é ela que aparece no To do e dá o horário do planeta */
+      if (curto) {
+        var dataPostarC = el('input', { type: 'date' }); dataPostarC.value = v.data_postar || '';
+        dataPostarC.addEventListener('change', function () { gravar('prod_videos', videos, v, { data_postar: dataPostarC.value || null }); });
+        P.aoTerminarData(dataPostarC, function () { atualizarJupiter(); });
+        cartao.appendChild(campo('Data de postar', dataPostarC));
+      }
       /* horário de Júpiter é para o dia em que o vídeo fica PÚBLICO; vídeo só de membros (ou sem data pública) usa a data dos membros */
       /* vídeo curto: o horário do planeta é para o dia do Instagram ou do TikTok (a que tiver data primeiro) */
-      function dataCurtoPostar() { var d = v.datas_etapas || {}, l = [d.instagram, d.tiktok].filter(Boolean).sort(); return l[0] || d.shorts || fimDoVideo(v) || ''; }
+      function dataCurtoPostar() { var d = v.datas_etapas || {}, l = [d.instagram, d.tiktok].filter(Boolean).sort(); return v.data_postar || l[0] || d.shorts || fimDoVideo(v) || ''; }
       function dataDeJupiter() { if (curto) return dataCurtoPostar(); return (rotuloAcesso(v) === 'público' && dataPublico.value) || data.value; }
       var jupV = el('span', { class: 'prod-jup', text: textoJupiter(curto ? dataCurtoPostar() : (rotuloAcesso(v) === 'público' && v.data_publico) || v.data_postar, v) });
       function atualizarJupiter() { jupV.textContent = textoJupiter(dataDeJupiter(), v); pintarJupFim(); }

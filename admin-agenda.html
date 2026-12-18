@@ -742,10 +742,18 @@
       return [seg, criado && fim ? P.barraTempoDias(String(criado).slice(0, 10), fim) : null].filter(Boolean);
     }
     function itensDaProducao() {
-      return Promise.all([C.from('prod_series').select('id,nome'), C.from('prod_videos').select('id,serie_id,numero,titulo,acesso,data_publico,data_postar,data_gravar,no_ar,data_cortes,data_blog,capa_url,criado_em,roteiro_ok,gravado,editado,edicao_fina,seo_ok,cortes_feitos,blog_ok,publico_ok,datas_etapas,hora_jupiter,planeta_hora'), C.from('prod_cortes').select('id,video_id,ordem,titulo,data,hora_jupiter,planeta_hora,shorts,instagram,tiktok,criado_em,corte_ok,legenda_ok,seo_ok')]).then(function (r) {
+      return Promise.all([C.from('prod_series').select('id,nome,tipo'), C.from('prod_videos').select('id,serie_id,numero,titulo,acesso,shorts,instagram,tiktok,data_publico,data_postar,data_gravar,no_ar,data_cortes,data_blog,capa_url,criado_em,roteiro_ok,gravado,editado,edicao_fina,seo_ok,cortes_feitos,blog_ok,publico_ok,datas_etapas,hora_jupiter,planeta_hora'), C.from('prod_cortes').select('id,video_id,ordem,titulo,data,hora_jupiter,planeta_hora,shorts,instagram,tiktok,criado_em,corte_ok,legenda_ok,seo_ok')]).then(function (r) {
         var series = r[0].data || [], videos = r[1].data || [], cortes = r[2].data || [], saida = [];
         var link = function (v, corte) { return 'admin-producao.html#aba=series&serie=' + encodeURIComponent(v.serie_id || 'soltos') + '&video=' + encodeURIComponent(v.id) + (corte ? '&vt=corte&corte=' + encodeURIComponent(corte) : ''); };
         videos.forEach(function (v) {
+          /* vídeo curto: igual ao corte, aparece na data de postar até Shorts, Instagram e TikTok estarem marcados */
+          var serieV = series.filter(function (x) { return x.id === v.serie_id; })[0];
+          if (serieV && serieV.tipo === 'curtos') {
+            if (!v.data_postar || (v.shorts && v.instagram && v.tiktok)) return;
+            var faltaV = [v.shorts ? '' : 'Shorts', v.instagram ? '' : 'Instagram', v.tiktok ? '' : 'TikTok'].filter(Boolean).join(', ');
+            saida.push({ ord: v.numero || 0, quando: horaJupiter(v.data_postar, 9 * 60, true, v.hora_jupiter, v), diaTodo: false, titulo: (v.numero ? v.numero + '. ' : '') + (v.titulo || 'sem título'), sub: 'postar: ' + faltaV + ' · ' + P.planetaDoItem(v).pt, subOcre: true, url: link(v), cor: FdaTema.cor('azul-egipcio-escuro'), capa: v.capa_url || '' });
+            return;
+          }
           /* cada etapa pode ter a sua data; o vídeo aparece na data da PRIMEIRA etapa que ainda falta e tem data (roteiro, gravar, edições, SEO). Só depois de feita ela, vem a próxima */
           if (!v.no_ar) {
             var dtv = v.datas_etapas || {}, pend = [['roteiro_ok', 'fazer o roteiro', dtv.roteiro_ok], ['gravado', 'gravar', v.data_gravar], ['editado', 'edição grossa', dtv.editado], ['edicao_fina', 'edição fina', dtv.edicao_fina], ['seo_ok', 'fazer o SEO', dtv.seo_ok]]
