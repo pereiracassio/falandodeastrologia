@@ -844,7 +844,7 @@ window.ProducaoCaderno = function (ctx) {
       var temporadaVista = null, haTemporadas = Object.keys(temporadasDaSerie).length > 1;
       function montarLinhaVideo(v) {
         var nc = cortesDe(v.id).length;
-        var miniatura = v.capa_url ? el('img', { class: 'prod-mini', src: v.capa_url, alt: '' }) : null;
+        var miniatura = v.capa_url ? el('img', { class: 'prod-mini' + (curtos ? ' prod-mini-curto' : ''), src: v.capa_url, alt: '' }) : null;
         var dataSp = el('span', { class: 'prod-data' }), infoSp = el('span', { class: 'prod-info' });
         var tempoNo = barraTempo(v.criado_em, fimDoVideo(v), v.no_ar);
         var linha = el('div', { class: 'prod-linha', style: 'cursor:pointer' }, [

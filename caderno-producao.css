@@ -17,6 +17,7 @@
     .prod-titulo{font-weight:700;color:var(--preto-tinta,#16233F);font-size:15px}
     .prod-sub{display:block;font-size:13px;color:var(--terracota,#A03E25)}
     .prod-mini{width:96px;height:54px;object-fit:cover;border:1px solid var(--azul-egipcio-claro,#1F5FA3);flex:none}
+    .prod-mini.prod-mini-curto{width:54px;height:96px}
     /* listas: nome em terracota, datas em azul, o resto em preto (azul-noite) */
     .prod-nome{display:block;font-weight:700;color:var(--terracota,#A03E25);font-size:16px}
     .prod-data{color:var(--azul-egipcio-escuro,#1034A6)}
