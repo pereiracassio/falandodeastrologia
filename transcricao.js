@@ -14,17 +14,43 @@
       reconhecedor.catch(function () { reconhecedor = null; });
       return reconhecedor;
     }
-    function lerAudio(arquivo) {
+    /* 1ª tentativa: decodificar o arquivo todo (rápido). Se o aparelho não consegue (vídeo grande ou HEVC), 2ª: tocar o vídeo mudo e captar o áudio enquanto toca */
+    function descer(dados, taxa) {
+      if (taxa === 16000) return dados;
+      var razao = taxa / 16000, n = Math.floor(dados.length / razao), saida = new Float32Array(n);
+      for (var i = 0; i < n; i++) { var p = i * razao, a = Math.floor(p), b = Math.min(a + 1, dados.length - 1), f = p - a; saida[i] = dados[a] * (1 - f) + dados[b] * f; }
+      return saida;
+    }
+    function lerTocando(arquivo, aviso) {
+      return new Promise(function (ok, erro) {
+        var Ctx = window.AudioContext || window.webkitAudioContext, ctx = new Ctx(), v = document.createElement('video');
+        v.src = URL.createObjectURL(arquivo); v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto';
+        var pedacos = [], proc = ctx.createScriptProcessor(4096, 1, 1), fonte;
+        try { fonte = ctx.createMediaElementSource(v); } catch (e) { erro(e); return; }
+        proc.onaudioprocess = function (e) { pedacos.push(new Float32Array(e.inputBuffer.getChannelData(0))); };
+        fonte.connect(proc); proc.connect(ctx.destination); /* a saída fica em silêncio: não sai som */
+        v.addEventListener('timeupdate', function () { aviso('Lendo o áudio: ' + mmss(v.currentTime) + ' de ' + mmss(v.duration || 0)); });
+        v.addEventListener('ended', function () {
+          proc.disconnect(); fonte.disconnect(); var total = 0; pedacos.forEach(function (p) { total += p.length; });
+          var tudo = new Float32Array(total), pos = 0; pedacos.forEach(function (p) { tudo.set(p, pos); pos += p.length; });
+          var taxa = ctx.sampleRate; ctx.close(); URL.revokeObjectURL(v.src); ok(descer(tudo, taxa));
+        });
+        v.addEventListener('error', function () { erro(new Error('o aparelho não abriu este vídeo')); });
+        if (ctx.state === 'suspended') ctx.resume();
+        var t = v.play(); if (t && t.catch) t.catch(function () { erro(new Error('o aparelho não deixou tocar o vídeo')); });
+      });
+    }
+    function lerAudio(arquivo, aviso) {
       return arquivo.arrayBuffer().then(function (buf) {
         var Ctx = window.AudioContext || window.webkitAudioContext, ctx = new Ctx({ sampleRate: 16000 });
-        return new Promise(function (ok, erro) { ctx.decodeAudioData(buf, ok, erro); }).then(function (a) {
+        return new Promise(function (ok, erro) { var p = ctx.decodeAudioData(buf, ok, erro); if (p && p.catch) p.catch(erro); }).then(function (a) {
           var c0 = a.getChannelData(0);
           if (a.numberOfChannels < 2) return c0;
           var c1 = a.getChannelData(1), m = new Float32Array(c0.length);
           for (var i = 0; i < m.length; i++) m[i] = (c0[i] + c1[i]) / 2;
           return m;
         });
-      });
+      }).catch(function () { aviso('Lendo o áudio enquanto o vídeo toca...'); return lerTocando(arquivo, aviso); });
     }
 
   function montar() {
@@ -39,7 +65,7 @@
         saida.textContent = ''; botao.disabled = true;
         var aviso = function (t) { P.mensagem(msg, t); };
         aviso('Lendo o áudio do vídeo...');
-        lerAudio(arq).then(function (audio) {
+        lerAudio(arq, aviso).then(function (audio) {
           aviso('Preparando o modelo...');
           return carregarModelo(aviso).then(function (rec) {
             aviso('Transcrevendo... (a tela não pode apagar)');
