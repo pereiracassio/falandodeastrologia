@@ -1157,12 +1157,13 @@ window.ProducaoCaderno = function (ctx) {
       }
       texto.addEventListener('input', function () { expandirCapitulos(true); });
       texto.addEventListener('blur', function () { expandirCapitulos(false); });
-      var botLinha = P.botaoApagar('Adicionar linha'); /* discreto: só põe a linha e Capítulos no fim do texto */
+      var botLinha = P.botaoApagar(curto ? 'Adicionar o texto fixo' : 'Adicionar linha'); /* discreto: no vídeo longo põe a linha e Capítulos; no curto, o texto fixo dos vídeos curtos */
       botLinha.addEventListener('click', function () {
+        if (curto) { var fx = String(TEXTO_FIXO_CURTO || '').trim(); if (!fx || texto.value.indexOf(fx) >= 0) return; texto.value = texto.value.replace(/\s+$/, '') + '\n\n' + fx + '\n'; texto.dispatchEvent(new Event('input')); return; }
         if (texto.value.indexOf(LINHA_DESCRICAO) >= 0) return;
         texto.value = texto.value.replace(/\s+$/, '') + fimDescricao(); texto.dispatchEvent(new Event('input'));
       });
-      if (!curto) cartao.appendChild(el('div', { class: 'portal-acoes', style: 'margin:0 0 14px' }, [botLinha]));
+      cartao.appendChild(el('div', { class: 'portal-acoes', style: 'margin:0 0 14px' }, [botLinha]));
       /* "copiar" em cada linha de capítulo, NA PRÓPRIA LINHA do texto (no fim dela, sem linha nem lista): botões soltos por cima do campo.
          Só mudam de lugar e de texto quando o texto muda; nada é refeito e o campo não é tocado. */
       var capBotoes = [], capCamada = el('div', { style: 'position:absolute;left:0;top:0;right:0;height:0;pointer-events:none' }), capEspelho = null;
