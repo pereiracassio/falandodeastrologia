@@ -1003,7 +1003,7 @@ window.ProducaoCaderno = function (ctx) {
         var dataPostarC = el('input', { type: 'date' }); dataPostarC.value = v.data_postar || '';
         dataPostarC.addEventListener('change', function () { gravar('prod_videos', videos, v, { data_postar: dataPostarC.value || null }); });
         P.aoTerminarData(dataPostarC, function () { atualizarJupiter(); });
-        cartao.appendChild(campo('Data de postar', dataPostarC));
+        cartao.appendChild(el('div', { class: 'data-coluna', style: 'display:flex;align-items:center;gap:8px;flex-wrap:nowrap;white-space:nowrap;margin:0 0 8px' }, [v.criado_em ? el('span', { text: curta(String(v.criado_em).slice(0, 10)) + ' até', style: 'color:var(--preto-tinta,#16233F)' }) : null, dataPostarC]));
       }
       /* horário de Júpiter é para o dia em que o vídeo fica PÚBLICO; vídeo só de membros (ou sem data pública) usa a data dos membros */
       /* vídeo curto: o horário do planeta é para o dia do Instagram ou do TikTok (a que tiver data primeiro) */
