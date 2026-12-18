@@ -7,8 +7,10 @@
     function carregarModelo(aviso) {
       if (reconhecedor) return reconhecedor;
       reconhecedor = import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3').then(function (T) {
-        var opcoes = { progress_callback: function (p) { if (p && p.status === 'progress' && p.total) aviso('Baixando o modelo (só na primeira vez): ' + Math.round(p.loaded * 100 / p.total) + '%'); } };
-        if (navigator.gpu) opcoes.device = 'webgpu';
+        var opcoes = { device: 'wasm', dtype: 'q8', progress_callback: function (p) {
+          if (p && p.status === 'progress') aviso('Baixando o modelo (só na primeira vez): ' + Math.round(p.progress || 0) + '% de ' + String(p.file || '').split('/').pop());
+          else if (p && p.status === 'ready') aviso('Modelo pronto.');
+        } };
         return T.pipeline('automatic-speech-recognition', 'Xenova/whisper-base', opcoes);
       });
       reconhecedor.catch(function () { reconhecedor = null; });
@@ -60,18 +62,32 @@
         saida.textContent = ''; botao.disabled = true;
         var aviso = function (t) { P.mensagem(msg, t); };
         aviso('Lendo o áudio do vídeo...');
+        var trava = null; try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (t) { trava = t; }, function () {}); } catch (e) { /* sem trava de tela */ }
+        var area = el('textarea', { rows: '12' }), linhas = [];
+        var botoesFim = el('div', { class: 'portal-topo', style: 'margin-top:12px' });
+        saida.appendChild(area); saida.appendChild(botoesFim);
         lerAudio(arq, aviso).then(function (audio) {
           aviso('Preparando o modelo...');
           return carregarModelo(aviso).then(function (rec) {
-            aviso('Transcrevendo... (a tela não pode apagar)');
-            return rec(audio, { language: 'portuguese', task: 'transcribe', return_timestamps: true, chunk_length_s: 30, stride_length_s: 5 });
+            var JANELA = 16000 * 30, total = Math.max(1, Math.ceil(audio.length / JANELA)), ini = Date.now(), seq = Promise.resolve();
+            for (var n = 0; n < total; n++) (function (n) {
+              seq = seq.then(function () {
+                var gasto = (Date.now() - ini) / 1000, resta = n ? Math.round(gasto / n * (total - n)) : 0;
+                aviso('Transcrevendo: trecho ' + (n + 1) + ' de ' + total + (n ? ' · faltam uns ' + Math.ceil(resta / 60) + ' min' : '') + ' (pode deixar a tela ligada)');
+                return rec(audio.subarray(n * JANELA, Math.min(audio.length, (n + 1) * JANELA)), { language: 'portuguese', task: 'transcribe', return_timestamps: true }).then(function (r) {
+                  (r.chunks || []).forEach(function (c) { var t = String(c.text || '').trim(); if (t.length > 1) linhas.push(mmss(n * 30 + (c.timestamp && c.timestamp[0] || 0)) + '  ' + t); });
+                  area.value = linhas.join('\n');
+                });
+              });
+            })(n);
+            return seq;
           });
-        }).then(function (r) {
-          var linhas = (r.chunks || []).map(function (c) { return mmss(c.timestamp && c.timestamp[0]) + '  ' + String(c.text || '').trim(); }).filter(function (l) { return l.length > 6; });
+        }).then(function () {
           var texto = linhas.join('\n');
-          P.mensagem(msg, linhas.length ? '' : 'Não achei fala no vídeo.');
+          if (trava && trava.release) trava.release();
+          P.mensagem(msg, linhas.length ? 'PRONTO. Pode copiar.' : 'Não achei fala no vídeo.', linhas.length ? 'ok' : undefined);
+          try { if (navigator.vibrate) navigator.vibrate(300); } catch (e) { /* sem vibração */ }
           if (!linhas.length) return;
-          var area = el('textarea', { rows: '12' }); area.value = texto;
           var copiar = el('button', { type: 'button', class: 'portal-btn', text: 'Copiar tudo' });
           copiar.addEventListener('click', function () {
             (navigator.clipboard ? navigator.clipboard.writeText(texto) : Promise.reject()).then(function () { P.mensagem(msg, 'Copiado.', 'ok'); }, function () { area.select(); P.mensagem(msg, 'Selecionei o texto: copie.', 'ok'); });
@@ -80,7 +96,7 @@
           baixar.addEventListener('click', function () {
             var a = el('a', { href: URL.createObjectURL(new Blob([texto], { type: 'text/plain' })), download: 'falas.txt' }); document.body.appendChild(a); a.click(); a.remove();
           });
-          saida.appendChild(area); saida.appendChild(el('div', { class: 'portal-topo', style: 'margin-top:12px' }, [copiar, baixar]));
+          botoesFim.appendChild(copiar); botoesFim.appendChild(baixar);
         }).catch(function (e) {
           P.mensagem(msg, 'Não consegui: ' + (e && e.message ? e.message : 'o navegador não leu o áudio deste vídeo (pode ser grande demais).'), 'erro');
         }).then(function () { botao.disabled = false; escolher.value = ''; arqEscolhido = null; });
