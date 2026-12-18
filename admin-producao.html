@@ -98,6 +98,7 @@
 </div></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="portal.js?v=203"></script>
+  <script src="transcricao.js?v=1"></script>
   <script src="menu.js?v=69" defer></script>
   <script>
   (function () {
@@ -845,7 +846,9 @@
     function telaSeries(area) {
       var cartao = el('div', { class: 'portal-cartao' }, [el('h2', { text: 'Séries' })]);
       area.appendChild(cartao);
-      cartao.appendChild(el('div', { class: 'prod-acoes-topo' }, [botao('Nova série', function () { novaSerie(); }, false), botao('Nova série de vídeos curtos', function () { novaSerie('curtos'); }, false), botao('Transcrever falas', function () { window.location.href = 'admin-transcricao.html'; }, false)]));
+      var blocoTranscricao = el('div');
+      cartao.appendChild(el('div', { class: 'prod-acoes-topo' }, [botao('Nova série', function () { novaSerie(); }, false), botao('Nova série de vídeos curtos', function () { novaSerie('curtos'); }, false), botao('Transcrever falas', function () { if (blocoTranscricao.firstChild) blocoTranscricao.textContent = ''; else blocoTranscricao.appendChild(window.Transcricao.montar()); }, false)]));
+      cartao.appendChild(blocoTranscricao);
       series.forEach(function (s) {
         var lista = videos.filter(function (v) { return v.serie_id === s.id; });
         var previstos = Math.max(s.total || 0, lista.length);

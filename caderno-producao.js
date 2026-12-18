@@ -727,7 +727,9 @@ window.ProducaoCaderno = function (ctx) {
     function telaSeries(area) {
       var cartao = el('div', { class: 'portal-cartao' }, [el('h2', { text: 'Séries' })]);
       area.appendChild(cartao);
-      cartao.appendChild(el('div', { class: 'prod-acoes-topo' }, [botao('Nova série', function () { novaSerie(); }, false), botao('Nova série de vídeos curtos', function () { novaSerie('curtos'); }, false), botao('Transcrever falas', function () { window.location.href = 'admin-transcricao.html'; }, false)]));
+      var blocoTranscricao = el('div');
+      cartao.appendChild(el('div', { class: 'prod-acoes-topo' }, [botao('Nova série', function () { novaSerie(); }, false), botao('Nova série de vídeos curtos', function () { novaSerie('curtos'); }, false), botao('Transcrever falas', function () { if (blocoTranscricao.firstChild) blocoTranscricao.textContent = ''; else blocoTranscricao.appendChild(window.Transcricao.montar()); }, false)]));
+      cartao.appendChild(blocoTranscricao);
       series.forEach(function (s) {
         var lista = videos.filter(function (v) { return v.serie_id === s.id; });
         var previstos = Math.max(s.total || 0, lista.length);
