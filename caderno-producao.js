@@ -472,7 +472,7 @@ window.ProducaoCaderno = function (ctx) {
         var falta = faltaParaSeo(v);
         if (falta.length) { avisoFlutuante('Falta preencher: ' + falta.join(', '), true); pintarEtapas(v); return Promise.resolve({ error: null }); }
       }
-      if ((campo === 'no_ar' || campo === 'publico_ok') && valor) ANTES_DO_YOUTUBE.forEach(function (c) { if (!v[c]) campos[c] = true; });
+      if (((campo === 'no_ar' || campo === 'publico_ok') || (campo === 'shorts' && curtoDe(v))) && valor) ANTES_DO_YOUTUBE.forEach(function (c) { if (c === 'edicao_fina' && curtoDe(v)) return; if (!v[c]) campos[c] = true; }); /* no vídeo curto o Shorts faz o papel do YouTube: marca o que vem antes */
       /* marcou como feita: a data da etapa passa a ser hoje (Público e Capa se marcam sozinhas e ficam de fora) */
       var hoje = iso(new Date());
       if (valor && ['publico_ok', 'capa'].indexOf(campo) < 0) {
@@ -1296,6 +1296,8 @@ window.ProducaoCaderno = function (ctx) {
       /* link do YouTube preenchido = o vídeo já está no YouTube (e tudo o que vem antes está feito) */
       link.addEventListener('change', function () {
         var lk = link.value.trim();
+        if (curto && /^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//.test(lk) && !v.shorts) { marcarEtapa(v, 'shorts', true).then(function () { avisoFlutuante('Marcado: YouTube Shorts'); }); return; }
+        if (curto) return;
         if (/^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//.test(lk) && !v.no_ar) {
           marcarEtapa(v, 'no_ar', true).then(function () { avisoFlutuante('Marcado: membros'); });
         }
